@@ -1,0 +1,278 @@
+"""Prove every question's answer with the compiler.
+
+python3 tools/verify.py            -> report, exit 1 on any failure
+Nothing here trusts an answer written in the exam files: each check compiles
+and runs real code (or reads a gdb trace of it).
+"""
+import concurrent.futures as cf
+import hashlib, json, os, re, subprocess, sys, tempfile, threading
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, 'src'))
+
+import qlib  # noqa: E402
+import q_strings, q_functions, q_mixed  # noqa: E402,F401
+import lessons  # noqa: E402
+
+PRELUDE = ('#include <iostream>\n#include <string>\n#include <cmath>\n#include <cctype>\n'
+           '#include <iomanip>\nusing namespace std;\n')
+WORK = tempfile.mkdtemp(prefix='verify_')
+CACHE = {}
+LOCK = threading.Lock()
+
+
+def norm(s):
+    s = (s or '').replace('␣', ' ').replace('\r', '')
+    lines = [line.rstrip() for line in s.split('\n')]
+    while lines and lines[0] == '':
+        lines.pop(0)
+    while lines and lines[-1] == '':
+        lines.pop()
+    return '\n'.join(lines)
+
+
+def program(code, body=False):
+    if body:
+        inner = '\n'.join('  ' + l for l in code.split('\n'))
+        return PRELUDE + 'int main() {\n' + inner + '\n}\n'
+    if '#include' not in code:
+        return PRELUDE + code + '\n'
+    return code
+
+
+def compile_src(src, syntax_only=False):
+    with LOCK:
+        return _compile(src, syntax_only)
+
+
+def _compile(src, syntax_only):
+    key = hashlib.sha1((src + str(syntax_only)).encode()).hexdigest()[:16]
+    if key in CACHE:
+        return CACHE[key]
+    path = os.path.join(WORK, key + '.cpp')
+    open(path, 'w', encoding='utf-8').write(src)
+    exe = os.path.join(WORK, key)
+    cmd = ['g++', '-std=c++17', '-w', path] + (['-fsyntax-only'] if syntax_only else ['-o', exe])
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    res = (r.returncode == 0, exe, r.stderr)
+    CACHE[key] = res
+    return res
+
+
+def run_src(src, stdin=''):
+    ok, exe, err = compile_src(src)
+    if not ok:
+        raise RuntimeError('compile error:\n' + err[:800] + '\n--- source ---\n' + src)
+    r = subprocess.run([exe], input=stdin, capture_output=True, text=True, timeout=10,
+                       errors='backslashreplace')
+    return r.stdout
+
+
+def code_of(q, chk):
+    if chk.get('run'):
+        return program(chk['run'])
+    if chk.get('run_body'):
+        return program(chk['run_body'], body=True)
+    if q.get('run'):
+        return program(q['run'])
+    return program(q['code'], body=q.get('body') or chk.get('body'))
+
+
+def meta_answer(q, chk, good):
+    """Which option index must be correct, given the set of code options that pass."""
+    meta = chk.get('meta', {})
+    good = sorted(good)
+    for idx, m in meta.items():
+        if m == 'none' and not good:
+            return idx
+        if m.startswith('both:'):
+            pair = sorted(int(x) for x in m[5:].split(','))
+            if good == pair:
+                return idx
+    if len(good) == 1:
+        return good[0]
+    return None
+
+
+def check_q(q):
+    chk = q['check']
+    t = chk['t']
+    kind = q['kind']
+    if kind in ('mcq', 'trace'):
+        opts = [o[0] for o in q['options']]
+        if len(opts) != 4:
+            return 'expected 4 options, got %d' % len(opts)
+        if len(set(norm(o) for o in opts)) != 4:
+            return 'duplicate options'
+        bad_tags = [o[2] for i, o in enumerate(q['options']) if i != q['ans'] and o[2] not in lessons.TAGS]
+        if bad_tags:
+            return 'unknown tags %s' % bad_tags
+        if q['options'][q['ans']][2] is not None:
+            return 'correct option has a tag'
+    if t == 'manual':
+        return 'MANUAL: ' + chk['why']
+    if t == 'out':
+        out = run_src(code_of(q, chk), chk.get('stdin', ''))
+        if 'opt_out' in chk:
+            exp = chk['opt_out']
+            if norm(out) != norm(exp[q['ans']]):
+                return 'output %r != declared %r' % (out, exp[q['ans']])
+            for i, e in enumerate(exp):
+                if i != q['ans'] and e is not None and norm(e) == norm(out):
+                    return 'distractor %d equals real output' % i
+            return None
+        target = chk.get('out', q['options'][q['ans']][0])
+        if norm(out) != norm(target):
+            return 'output %r != answer %r' % (out, target)
+        for i, o in enumerate(q['options']):
+            if i != q['ans'] and norm(o[0]) == norm(out):
+                return 'distractor %d equals real output %r' % (i, out)
+        return None
+    if t in ('value', 'compile'):
+        good = []
+        for i, oc in enumerate(chk['opts']):
+            if oc is None:
+                continue
+            src = chk['harness'].replace('@@', oc)
+            if t == 'value':
+                src = program(src, body=q.get('body', True) and '#include' not in src)
+                out = run_src(src, chk.get('stdin', ''))
+                if norm(out) == norm(chk['target']):
+                    good.append(i)
+            else:
+                ok, _, _ = compile_src(program(src), syntax_only=True)
+                if ok:
+                    good.append(i)
+        want = meta_answer(q, chk, good)
+        if want != q['ans']:
+            return 'passing options %s -> answer should be %s, declared %s' % (good, want, q['ans'])
+        return None
+    if t == 'compile_fail_one':
+        fails = []
+        for i, oc in enumerate(chk['opts']):
+            ok, _, _ = compile_src(program(chk['harness'].replace('@@', oc)), syntax_only=True)
+            if not ok:
+                fails.append(i)
+        if fails != [q['ans']]:
+            return 'failing options %s, declared %s' % (fails, q['ans'])
+        return None
+    if t == 'compile_ok':
+        ok, _, err = compile_src(chk['program'], syntax_only=True)
+        return None if ok else 'expected to compile: ' + err[:300]
+    if t == 'compile_error':
+        ok, _, err = compile_src(chk['program'], syntax_only=True)
+        if ok:
+            return 'expected a compile error'
+        return None if chk['contains'] in err else 'error does not mention %s' % chk['contains']
+    if t == 'compile_rows':
+        for row, src in zip(q['rows'], chk['rows']):
+            if src is None:
+                continue
+            ok, _, _ = compile_src(src, syntax_only=True)
+            want = 'نعم' if ok else 'لا'
+            if row['ok'] != want:
+                return 'row %r: compiles=%s but answer %s' % (row['label'], ok, row['ok'])
+        return None
+    if t == 'probe':
+        out = run_src(program(chk['program'], body=chk.get('body')))
+        vals = out.split('|')[:-1]
+        exp = [r['ok'] for r in q['rows']]
+        if vals != exp:
+            return 'probe %r != rows %r' % (vals, exp)
+        for r in q['rows']:
+            if len(set(r['choices'])) != len(r['choices']) or r['ok'] not in r['choices']:
+                return 'bad chips in row %r' % r['label']
+        return None
+    if t == 'trace_global':
+        data = json.load(open(os.path.join(ROOT, 'build', 'traces', chk['lab'] + '.json'), encoding='utf-8'))
+        if not data['ok']:
+            return 'trace output mismatch'
+        steps = data['steps']
+        for (line, k), r in zip(chk['rows'], q['rows']):
+            seen, after = 0, None
+            for j, st in enumerate(steps):
+                top = st['frames'][-1]
+                if top['fn'] == 'main' and top['line'] == line:
+                    seen += 1
+                    if seen == k:
+                        for st2 in steps[j + 1:]:
+                            if st2['frames'][-1]['fn'] == 'main':
+                                after = st2
+                                break
+                        break
+            if after is None:
+                return 'no step after line %d #%d' % (line, k)
+            val = [g for g in after['globals'] if g['name'] == chk['var']][0]['v']
+            if val != r['ok']:
+                return 'after line %d #%d %s=%s, answer %s' % (line, k, chk['var'], val, r['ok'])
+            if r['ok'] not in r['choices'] or len(set(r['choices'])) != len(r['choices']):
+                return 'bad chips in row %r' % r['label']
+        return None
+    if t == 'run':
+        out = run_src(q['model'], chk.get('stdin', ''))
+        if norm(out) != norm(chk['out']):
+            return 'model output %r != %r' % (out, chk['out'])
+        return None
+    if t == 'fill':
+        forms = [q['model']] + q.get('variants', [])
+        for f in forms:
+            line = f.rstrip(';') if '@@;' in chk['template'] or '@@)' in chk['template'] else f
+            src = program(chk['template'].replace('@@', line), body=chk.get('body'))
+            for stdin, want in chk['cases']:
+                out = run_src(src, stdin)
+                if norm(out) != norm(want):
+                    return 'form %r with input %r gave %r, want %r' % (f, stdin, out, want)
+        return None
+    return 'unknown check ' + t
+
+
+def main():
+    qs = [qlib.QUESTIONS[i] for i in qlib.ORDER]
+    # every question is reachable from an idea or a bank, and every reference exists
+    used = set()
+    for idea in lessons.IDEAS:
+        for qid in idea['quick']:
+            if qid not in qlib.QUESTIONS:
+                print('MISSING quick question', qid)
+            used.add(qid)
+    for name, ids in qlib.BANKS.items():
+        for qid in ids:
+            if qid not in qlib.QUESTIONS:
+                print('MISSING bank question', name, qid)
+            used.add(qid)
+    orphans = [q['id'] for q in qs if q['id'] not in used]
+    if orphans:
+        print('ORPHAN questions:', orphans)
+    for q in qs:
+        if q.get('lab') and q['lab'] not in lessons.LABS:
+            print('UNKNOWN lab', q['id'], q['lab'])
+        if q['kind'] in ('write', 'fill'):
+            for m in q['mistakes']:
+                if m not in lessons.TAGS:
+                    print('UNKNOWN mistake tag', q['id'], m)
+    fails, manual = 0, 0
+    with cf.ThreadPoolExecutor(max_workers=8) as ex:
+        results = list(ex.map(lambda q: (q, _safe(q)), qs))
+    for q, res in results:
+        if res is None:
+            print('ok      ', q['id'])
+        elif res.startswith('MANUAL'):
+            manual += 1
+            print('manual  ', q['id'], res[7:])
+        else:
+            fails += 1
+            print('FAIL    ', q['id'], res)
+    print('\n%d questions, %d failed, %d manual' % (len(qs), fails, manual))
+    return 1 if fails or orphans else 0
+
+
+def _safe(q):
+    try:
+        return check_q(q)
+    except Exception as e:  # noqa: BLE001
+        return 'exception: %s' % e
+
+
+if __name__ == '__main__':
+    sys.exit(main())
