@@ -189,6 +189,15 @@ table('f10_q1', 'f10', 3, 'قيمة `a` (المعرّفة في السطر 5) **�
       src='فاينل 422 س36', lab='q36_global_a',
       en='The variable a (declared and initialized in line 5) changes during execution. Identify its values AFTER the execution of the following indicated line.')
 
+table('f10_q1v', 'f10', 3, 'نفس فخ سؤال 36 بأرقام ثانية. قيمة `a` (المعرّفة في السطر 5) **بعد** تنفيذ كل سطر:',
+      ' 1 #include <iostream>\n 2 using namespace std;\n 3 void f1(int a);\n 4 void f2();\n 5 int a = 4;\n 6 int main()\n 7 {\n 8   f2();\n 9   for (int i = 0; i < 2; i++)\n10   {\n11     f1(a);\n12   }\n13   a = a * 3;\n14   cout << a;\n15 }\n16 void f1(int a) {\n17   a = a + 10;\n18 }\n19 void f2() {\n20   a = 1;\n21 }',
+      [('بعد السطر 8', ['1', '4', '11'], '1', 'f2 ما عندها a خاصة، فتغيّر العامة لـ1.'),
+       ('بعد السطر 11 (أول مرة)', ['1', '11', '14'], '1', 'f1 عندها باراميتر اسمه a: النسخة تصير 11 وتختفي، والعامة تبقى 1.'),
+       ('بعد السطر 11 (ثاني مرة)', ['1', '21', '11'], '1', 'نفس الشي، وكل مرة تنسخ 1 من جديد.'),
+       ('بعد السطر 13', ['3', '33', '63'], '3', 'main ما عندها a خاصة: 1 × 3 = 3.')],
+      {'t': 'trace_global', 'lab': 'q36_variant', 'var': 'a', 'rows': [(8, 1), (11, 1), (11, 2), (13, 1)]},
+      lab='q36_variant')
+
 trace('f10_q2', 'f10', 3, 'وش يطبع؟',
       [('2 3 8 5', 'قبل `int var = 5` الكلام عن العامة: 2 ثم 3. yourFunc تشتغل على العامة: 8. وآخر سطر يطبع المحلية 5.', None),
        ('2 2 10 10', 'myFunc تزيد العامة لأنها ما عندها var خاصة.', 'global_hidden'),
@@ -251,12 +260,12 @@ mcq('fb5', 'f4', 2, 'أي ترويسة تنفع للاستدعاء `sumOfAll(y, 
 
 mcq('fb6', 'f5', 2, 'الدالة `void func(int x, int y)`. أي استدعاء **غلط**؟',
     [('func(7, 25);', 'رقمين int: صح.', 'arg_type'),
-     ("func('7', 25);", "الحرف يتحول لرقم (رقمه 55)، فيقبله.", 'arg_type'),
-     ('func("7", "25");', 'النص بين علامات تنصيص مزدوجة ما يتحول لـint.', None),
-     ('func(7.5, 2);', '7.5 تتحول لـ7، فيقبلها.', 'int_float')],
-    2, {'t': 'compile_fail_one', 'harness': '#include <iostream>\nusing namespace std;\nvoid func(int x, int y) {}\nint main() {\n  @@\n}',
-        'opts': ['func(7, 25);', "func('7', 25);", 'func("7", "25");', 'func(7.5, 2);']},
-    src='فاينل 422 س15 (كان صح وخطأ)')
+     ('func(x, y);', 'x و y متغيرات int معرّفة في main. وكون أسماءها نفس أسماء الباراميترات عادي.', 'same_name'),
+     ('func("7", "25");', 'النص بين علامات تنصيص مزدوجة مو رقم.', None),
+     ('func(3 + 4, 25);', 'تقدر ترسل عملية: تنحسب أول (7) وتنرسل.', 'arg_type')],
+    2, {'t': 'compile_fail_one', 'harness': '#include <iostream>\nusing namespace std;\nvoid func(int x, int y) {}\nint main() {\n  int x = 7, y = 25;\n  @@\n}',
+        'opts': ['func(7, 25);', 'func(x, y);', 'func("7", "25");', 'func(3 + 4, 25);']},
+    code='int x = 7, y = 25;', src='فاينل 422 س15 (كان صح وخطأ)')
 
 trace('fb7', 'f10', 3, 'وش يطبع؟',
       [('2 2 4 2', 'myFunc زادت العامة لـ3.', 'global_hidden'),
@@ -349,4 +358,4 @@ table('fb17', 'f10', 3, 'قيمة `total` **العامة** بعد كل سطر:',
       {'t': 'trace_global', 'lab': 'total_global', 'var': 'total', 'rows': [(11, 1), (12, 1), (14, 1), (15, 1)]},
       lab='total_global')
 
-bank('fbank', ['fb1', 'fb2', 'fb7', 'fb17', 'fb3', 'fb4', 'fb8', 'fb10', 'fb11', 'fb12', 'fb13', 'fb5', 'fb6', 'fb9', 'fb14', 'fb15', 'fb16'])
+bank('fbank', ['f10_q1', 'fb1', 'fb2', 'fb7', 'fb17', 'fb3', 'fb4', 'fb8', 'fb10', 'fb11', 'fb12', 'fb13', 'fb5', 'fb6', 'fb9', 'fb14', 'fb15', 'fb16'])

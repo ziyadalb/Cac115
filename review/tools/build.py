@@ -16,7 +16,7 @@ import q_strings, q_functions, q_mixed  # noqa: E402,F401
 import lessons  # noqa: E402
 from trace import trace  # noqa: E402
 
-TABLE_TAGS = {'f9_q1': 'scope', 'f10_q1': 'global_hidden', 'fb17': 'global_hidden', 'm14': 'same_name', 'sb12': 'replace_ins'}
+TABLE_TAGS = {'f9_q1': 'scope', 'f10_q1': 'global_hidden', 'f10_q1v': 'global_hidden', 'fb17': 'global_hidden', 'm14': 'same_name', 'sb12': 'replace_ins'}
 
 
 def fmtv(v):

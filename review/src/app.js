@@ -3,7 +3,7 @@ const D = JSON.parse(document.getElementById('data').textContent);
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const md = t => esc(t).replace(/`([^`]+)`/g, '<code dir="ltr">$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const md = t => esc(t).split(/(`[^`]+`)/).map(p => p.length > 1 && p[0] === '`' && p[p.length - 1] === '`' ? `<code dir="ltr">${p.slice(1, -1)}</code>` : p.replace(/(^|[\s(،:«*])(-\d+(?:\.\d+)?)/g, '$1<span class="neg">$2</span>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')).join('').replace(/\n/g, '<br>');
 const AR = /[؀-ۿ]/;
 const LEVEL = {1: 'سهل', 2: 'متوسط', 3: 'صعب'};
 const KIND = {mcq: 'اختيار', trace: 'تتبع', table: 'جدول تتبع', write: 'كتابة', fill: 'أكمل السطر'};
@@ -209,7 +209,7 @@ const FINDX = {Welcome: ['e', 'o', 'co', 'me', 'z'], programming: ['m', 'g', 'r'
 const PUT = ['A', 'AB', 'xxx', '-', ' ', '!', '*****'];
 function strLab(p, host) {
   const s = {word: p.word, op: p.op || 'at', pos: p.pos ?? 0, len: p.len ?? 2, x: p.x || (FINDX[p.word] || ['e'])[0], str: p.str || 'xxx'};
-  host.innerHTML = `<div class="lab"><div class="lh"><b>مختبر النص</b><span>اختر كلمة ودالة، وغيّر الأرقام</span></div><div class="lb2"></div></div>`;
+  host.innerHTML = `<div class="lab"><div class="lh"><b>مختبر النص</b><span>اختر كلمة ودالة، وغيّر الأرقام بـ + و −</span></div><div class="leg"><span><i class="sw hi"></i>الخانات اللي تقصدها الدالة</span><span><i class="sw del"></i>تنشال</span><span><i class="sw add"></i>تنضاف</span><span>الرقم تحت المربع = رقم الخانة</span><span><span class="badge ask" style="margin:0">تسأل</span> ما تغيّر النص</span><span><span class="badge chg" style="margin:0">تغيّر</span> تغيّر النص نفسه</span></div><div class="lb2"></div></div>`;
   const body = $('.lb2', host);
   const lit = v => '"' + v + '"';
   const cells = (w, cls = {}, from = -1) => `<div class="strow">${[...w].map((c, i) => `<div class="cell ${c === ' ' ? 'sp' : ''} ${cls[i] || ''} ${i === from ? 'from' : ''}"><div class="v">${c === ' ' ? '␣' : esc(c)}</div><div class="i">${i}</div></div>`).join('')}${w.length ? '' : '<span class="mute">(نص فاضي)</span>'}</div>`;
@@ -291,7 +291,7 @@ function roomsLab(id, host) {
   const L = D.labs[id];
   if (!L) return;
   let k = 0;
-  host.innerHTML = `<div class="lab rooms" tabindex="0"><div class="lh"><b>${esc(L.title)}</b><span>${esc(L.src)}</span></div><div class="lb2"><div class="rl"><div class="cpanel"></div><div class="state"></div></div></div><div class="ctl"><div class="g"><button class="btn" data-m="reset">من البداية</button><button class="btn" data-m="prev" aria-label="الخطوة السابقة">${IC.prev} السابق</button></div><span class="cnt"></span><div class="g"><button class="btn pri" data-m="next" aria-label="الخطوة التالية">التالي ${IC.next}</button><button class="btn" data-m="end">للآخر</button></div></div></div>`;
+  host.innerHTML = `<div class="lab rooms" tabindex="0"><div class="lh"><b>${esc(L.title)}</b><span>${esc(L.src)}</span></div><div class="leg"><span><i class="sw ex"></i>السطر اللي انتفذ للتو</span><span><b class="nxm">▸</b>السطر الجاي</span><span><i class="sw g"></i>الممر: المتغيرات العامة</span><span><i class="sw m"></i>غرفة main</span><span><i class="sw f"></i>غرفة الدالة اللي انتنادت</span><span><em class="ptag">نسخة</em>قيمة انتسخت</span><span><em class="ptag ref">عنوان</em>نفس مصفوفة الأصل</span><span><em>؟</em>ما لها قيمة للحين</span></div><div class="lb2"><div class="rl"><div class="cpanel"></div><div class="state"></div></div></div><div class="ctl"><div class="g"><button class="btn" data-m="reset">من البداية</button><button class="btn" data-m="prev" aria-label="الخطوة السابقة">${IC.prev} السابق</button></div><span class="cnt"></span><div class="g"><button class="btn pri" data-m="next" aria-label="الخطوة التالية">التالي ${IC.next}</button><button class="btn" data-m="end">للآخر</button></div></div></div>`;
   const box = $('.lab', host), cp = $('.cpanel', host), st = $('.state', host);
   cp.innerHTML = L.code.map((l, i) => `<div class="ln" data-n="${i + 1}"><span class="no">${i + 1}</span><span class="tx">${hl(l) || ' '}</span></div>`).join('');
   function keyMap(step) {
@@ -353,9 +353,9 @@ function numLab(host) {
     const X = v => m + (v + 5) / 10 * (W - 2 * m), y = H / 2 + 10;
     const c = Math.ceil(x), f = Math.floor(x), a = Math.abs(x);
     let g = `<line x1="${m}" x2="${W - m}" y1="${y}" y2="${y}" stroke="var(--mute)" stroke-width="2"/>`;
-    for (let i = -5; i <= 5; i++) g += `<line x1="${X(i)}" x2="${X(i)}" y1="${y - 7}" y2="${y + 7}" stroke="var(--mute)" stroke-width="${i === 0 ? 3 : 1.5}"/><text x="${X(i)}" y="${y + 26}" text-anchor="middle" font-size="14" fill="var(--mute)" font-family="IBM Plex Mono, monospace">${i}</text>`;
+    for (let i = -5; i <= 5; i++) g += `<line x1="${X(i)}" x2="${X(i)}" y1="${y - 7}" y2="${y + 7}" stroke="var(--mute)" stroke-width="${i === 0 ? 3 : 1.5}"/><text x="${X(i)}" y="${y + 38}" text-anchor="middle" font-size="14" fill="var(--mute)" font-family="IBM Plex Mono, monospace">${i}</text>`;
     g += `<path d="M${X(x)} ${y - 4} Q ${(X(x) + X(c)) / 2} ${y - 46} ${X(c)} ${y - 10}" fill="none" stroke="var(--ok)" stroke-width="2.5"/><circle cx="${X(c)}" cy="${y}" r="7" fill="var(--ok)"/><text x="${X(c)}" y="${y - 50}" text-anchor="middle" font-size="14" fill="var(--ok)" font-weight="700">ceil</text>`;
-    g += `<path d="M${X(x)} ${y + 4} Q ${(X(x) + X(f)) / 2} ${y + 40} ${X(f)} ${y + 10}" fill="none" stroke="var(--bad)" stroke-width="2.5"/><circle cx="${X(f)}" cy="${y}" r="7" fill="var(--bad)"/><text x="${X(f)}" y="${y + 52}" text-anchor="middle" font-size="14" fill="var(--bad)" font-weight="700">floor</text>`;
+    g += `<path d="M${X(x)} ${y + 4} Q ${(X(x) + X(f)) / 2} ${y + 30} ${X(f)} ${y + 10}" fill="none" stroke="var(--bad)" stroke-width="2.5"/><circle cx="${X(f)}" cy="${y}" r="7" fill="var(--bad)"/><text x="${X(f)}" y="${y + 60}" text-anchor="middle" font-size="14" fill="var(--bad)" font-weight="700">floor</text>`;
     if (x < 0) g += `<circle cx="${X(a)}" cy="${y}" r="6" fill="none" stroke="var(--main)" stroke-width="2.5"/><text x="${X(a)}" y="${y - 16}" text-anchor="middle" font-size="13" fill="var(--main)">fabs</text>`;
     g += `<circle cx="${X(x)}" cy="${y}" r="8" fill="var(--ink)"/>`;
     svg.innerHTML = g;
@@ -408,6 +408,8 @@ function blockHTML(b, slots) {
   if (kind === 'rule') return `<div class="box rule md"><span class="lb">القاعدة:</span>${md(b[1])}</div>`;
   if (kind === 'trap') return `<div class="box trap md"><span class="lb">الفخ:</span>${md(b[1])}</div>`;
   if (kind === 'note') return `<div class="box note md"><span class="lb">تفصيلة:</span>${md(b[1])}</div>`;
+  if (kind === 'xnote') return `<div class="box xnote md"><span class="lb">مو من الشرائح:</span>${md(b[1])}</div>`;
+  if (kind === 'anatomy') return `<div class="anat" dir="ltr"><div class="hd"><div class="ah">${b[1].map(([c, l]) => `<div class="ap"><code>${esc(c)}</code><span dir="rtl">${esc(l)}</span></div>`).join('')}</div><div class="abr" dir="rtl">الترويسة (header)</div></div><div class="ab"><code>{ ... }</code><span dir="rtl">${esc(b[2])} (body)</span></div><div class="ad" dir="rtl">الترويسة + الجسم = تعريف الدالة (definition)</div></div>`;
   if (kind === 'code') return (b[2] ? `<div class="cap">${esc(b[2])}</div>` : '') + codeBlock(b[1]) + (b[3] != null ? `<div class="outp">${esc(b[3])}</div>` : '');
   if (kind === 'table') return `<div class="scroll"><table class="t"><thead><tr>${b[1].map(h => `<th>${md(h)}</th>`).join('')}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(c => `<td class="md">${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   if (kind === 'lab') { const id = 'slot' + slots.length; slots.push([id, b[1], b[2]]); return `<div id="${id}"></div>`; }
@@ -456,7 +458,7 @@ function station(id, label, sub, kids) {
   if (kids) { const d = kids.filter(done).length; cls = d === kids.length ? 'done' : d ? 'part' : ''; dot = `${d}/${kids.length}`; }
   else if (D.banks[id]) { const ids = D.banks[id]; const d = ids.filter(q => S.ans[q]).length; cls = d === ids.length ? 'done' : d ? 'part' : ''; dot = `${d}/${ids.length}`; }
   else if (id === 'mock') { cls = S.mock.hist.length ? 'done' : ''; dot = S.mock.hist.length ? IC.ok : '20'; }
-  else if (id === 'pre') { cls = done('pre') ? 'done' : ''; dot = done('pre') ? IC.ok : '5'; }
+  else if (id === 'pre') { const q = IDEA.pre.quick, d = q.filter(x => S.ans[x]).length; cls = d === q.length ? 'done' : d ? 'part' : ''; dot = d === q.length ? IC.ok : `${d}/${q.length}`; }
   else dot = '·';
   const chips = kids ? `<div class="chips">${kids.map(k => `<a class="chip ${done(k) ? 'on' : ''}" href="#${k}">${done(k) ? `<span class="ck">${IC.ok}</span>` : ''}<span class="md">${md(IDEA[k].title)}</span></a>`).join('')}</div>` : '';
   return `<div class="st ${cls}"><div class="dot">${dot}</div><div><div class="h"><a href="#${kids ? kids[0] : id}">${esc(label)}</a><span>${esc(sub)}</span></div>${chips}</div></div>`;
@@ -464,15 +466,16 @@ function station(id, label, sub, kids) {
 function viewHome() {
   const str = D.ideas.filter(i => i.ch === 'str').map(i => i.id), fn = D.ideas.filter(i => i.ch === 'fn').map(i => i.id);
   const next = S.last && S.last !== 'home' ? S.last : null;
-  const nextName = next ? (IDEA[next] ? md(IDEA[next].title) : esc(PAGE[next])) : 'قبل تبدأ: أربع أشياء من قبل تحتاجها';
+  const nextName = next ? (IDEA[next] ? md(IDEA[next].title) : esc(PAGE[next])) : md(IDEA.pre.title);
+  const mins = ids => ids.reduce((a, k) => a + IDEA[k].min, 0);
   const m = Object.values(S.tags).reduce((a, b) => a + b, 0);
   main.innerHTML = `<div class="wrap"><h1>مراجعة الفاينل: النصوص والدوال</h1><p class="lead">CSC115. شرح بسيط، ومختبرات تشوف فيها الكود يشتغل خطوة خطوة، وأسئلة اختيار وتتبع وكتابة. كل شي باللمس، وأسئلة الكتابة تحلها في ورقتك وتقارن بالحل.</p>
   <div class="hero"><div class="cont"><div><div class="t">${next ? 'كمّل من حيث وقفت' : 'ابدأ من هنا'}</div><div class="n">${nextName}</div></div><a href="#${next || 'pre'}">${next ? 'كمّل' : 'ابدأ'}</a></div></div>
   <h2>طريق المذاكرة</h2><div class="route">
-  ${station('pre', 'قبل تبدأ', '5 دقايق')}
-  ${station('s', 'النصوص (Strings)', '7 أفكار · 35 دقيقة تقريبًا', str)}
+  ${station('pre', 'قبل تبدأ', `${IDEA.pre.min} دقايق`)}
+  ${station('s', 'النصوص (Strings)', `${str.length} أفكار · ${mins(str)} دقيقة تقريبًا`, str)}
   ${station('sbank', 'تدريب النصوص', `${D.banks.sbank.length} سؤال`)}
-  ${station('f', 'الدوال (Functions)', '10 أفكار · 55 دقيقة تقريبًا', fn)}
+  ${station('f', 'الدوال (Functions)', `${fn.length} أفكار · ${mins(fn)} دقيقة تقريبًا`, fn)}
   ${station('fbank', 'تدريب الدوال', `${D.banks.fbank.length} سؤال`)}
   ${station('mixed', 'أسئلة مدموجة', `${D.banks.mixed.length} أسئلة`)}
   ${station('mock', 'الاختبار التجريبي', '20 سؤال · 40 دقيقة')}

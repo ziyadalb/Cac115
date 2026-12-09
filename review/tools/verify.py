@@ -227,6 +227,9 @@ def check_q(q):
     return 'unknown check ' + t
 
 
+lesson_fail = []
+
+
 def main():
     qs = [qlib.QUESTIONS[i] for i in qlib.ORDER]
     # every question is reachable from an idea or a bank, and every reference exists
@@ -251,6 +254,23 @@ def main():
             for m in q['mistakes']:
                 if m not in lessons.TAGS:
                     print('UNKNOWN mistake tag', q['id'], m)
+    # every code example in the lessons that shows an output must print exactly that
+    for idea in lessons.IDEAS:
+        for b in idea['blocks']:
+            if b[0] == 'code' and len(b) > 3 and b[3] is not None:
+                code = b[1]
+                src = program(code) if 'int main' in code else program(code, body=True)
+                try:
+                    out = run_src(src)
+                except Exception as e:  # noqa: BLE001
+                    print('FAIL     lesson %s code example: %s' % (idea['id'], str(e)[:200]))
+                    lesson_fail.append(idea['id'])
+                    continue
+                if norm(out) != norm(b[3]):
+                    print('FAIL     lesson %s code example prints %r, page says %r' % (idea['id'], out, b[3]))
+                    lesson_fail.append(idea['id'])
+                else:
+                    print('ok       lesson %s code example' % idea['id'])
     fails, manual = 0, 0
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
         results = list(ex.map(lambda q: (q, _safe(q)), qs))
@@ -263,8 +283,8 @@ def main():
         else:
             fails += 1
             print('FAIL    ', q['id'], res)
-    print('\n%d questions, %d failed, %d manual' % (len(qs), fails, manual))
-    return 1 if fails or orphans else 0
+    print('\n%d questions, %d failed, %d manual | lesson examples failed: %d' % (len(qs), fails, manual, len(lesson_fail)))
+    return 1 if fails or orphans or lesson_fail else 0
 
 
 def _safe(q):
