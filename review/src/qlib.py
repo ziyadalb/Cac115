@@ -48,11 +48,13 @@ def table(id, idea, level, ask, code, rows, check, en=None, src=None, explain=No
 
 
 def write(id, idea, level, ask, task_en, sample, model, checklist, mistakes, check,
-          code=None, src=None, explain=None, variants=None, kind='write', note=None):
+          code=None, src=None, explain=None, variants=None, kind='write', note=None, spec=None):
+    """spec: {'name', 'private': [(member, type)], 'public': [(function, description)]},
+    shown as the two tables an exam question gives."""
     return _add(dict(id=id, kind=kind, idea=idea, level=level, ask=ask, en=task_en,
                      sample=sample, code=code, model=model, variants=variants or [],
                      checklist=checklist, mistakes=mistakes, check=check, src=src,
-                     explain=explain, note=note))
+                     explain=explain, note=note, spec=spec))
 
 
 def fill(id, idea, level, ask, code, model, variants, checklist, mistakes, check, **kw):

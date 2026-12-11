@@ -523,13 +523,7 @@ int main() {
 }'''
 
 write('o8_q1', 'o8', 3, 'اكتب كلاس student كامل حسب المواصفات، و main تقرا عدد الطلاب وتعرض جدولهم.',
-      'Write a C++ program to create a class student with the following specification.\n'
-      'Private members of class student: id (integer), name (string), English, math, science (integer).\n'
-      'Public member function of class student:\n'
-      'student(): Default constructor.\n'
-      'Take_data(): Function to accept values for id, name, English, math and science.\n'
-      'Show_data(): Function to display all the data members on the screen.\n'
-      'total(): Function to calculate English + math + science with integer return type.',
+      'Write a C++ program to create a class student with the following specification. (10 marks)',
       'How many students in your section:3\nEnter Id number:1437\nEnter student name: Mohamed\nEnter marks in English, math, science: 20\n18\n19\n'
       'Enter Id number:1438\nEnter student name: Salah\nEnter marks in English, math, science: 14\n15\n13\n'
       'Enter Id number:1439\nEnter student name: Faisal\nEnter marks in English, math, science: 11\n10\n8\n'
@@ -550,6 +544,12 @@ write('o8_q1', 'o8', 3, 'اكتب كلاس student كامل حسب المواص�
               'ID:\tName:\tEnglish:\tMath:\tScience:\tTotal:\n'
               '1437\tMohamed\t20\t18\t19\t57\n1438\tSalah\t14\t15\t13\t42\n1439\tFaisal\t11\t10\t8\t29'},
       src='فاينل 411 (10 درجات)',
+      spec={'name': 'student',
+            'private': [('id', 'integer'), ('name', 'string'), ('English, math, science', 'integer')],
+            'public': [('student()', 'Default constructor.'),
+                       ('Take_data()', 'Function to accept values for id, name, English, math and science.'),
+                       ('Show_data()', 'Function to display all the data members on the screen.'),
+                       ('total()', 'Function to calculate English + math + science with integer return type.')]},
       note='المسافات بين الأعمدة ما تفرق، المهم الترتيب والقيم. و `\\t` تسوي مسافة جدول.',
       explain='1. **الكلاس:** نقلت جدول الـprivate كما هو (id و name والثلاث درجات)، والأربع دوال تحت public.\n'
               '2. **الـconstructor:** default، يصفّر كل شي.\n'
@@ -567,51 +567,6 @@ mcq('o8_q2', 'o8', 3, 'هذا حل المفتاح لسؤال 2018. ليش `The P
         'lacks': ['The Part Name is Wheel', 'The Part id is 123']},
     code=PART2018, src='فاينل 2018 (مفتاح الحل)',
     explain='الحل: غيّر أسماء الباراميترات، مثل `Part(int id[], string name[], int part[])`، وداخل اللوب `Partid[i] = id[i];` و `PartName[i] = name[i];`. هذا نفس فخ «الباراميتر يغطي العام» في الدوال.')
-
-RECT_MODEL = '''#include <iostream>
-using namespace std;
-class Rectangle {
-private:
-  float width;
-  float length;
-public:
-  Rectangle(float w, float l);
-  float calculateArea();
-  float calculatePerimeter();
-  void print();
-};
-Rectangle::Rectangle(float w, float l) {
-  width = w;
-  length = l;
-}
-float Rectangle::calculateArea() {
-  return length * width;
-}
-float Rectangle::calculatePerimeter() {
-  return 2 * (length + width);
-}
-void Rectangle::print() {
-  cout << "The area is " << calculateArea() << endl;
-  cout << "The perimeter is " << calculatePerimeter();
-}
-int main() {
-  Rectangle r(2.5, 4);
-  r.print();
-  return 0;
-}'''
-
-write('o8_q3', 'o8', 2, 'اكتب كلاس Rectangle حسب الـUML، وفيه constructor ياخذ العرض والطول. وفي main سوّ مستطيل عرضه 2.5 وطوله 4 واطبع.',
-      'Create a class Rectangle based on the UML: - width: float, - length: float, + Rectangle(float w, float l), + calculateArea(): float, + calculatePerimeter(): float, + print(): void. In main, create a rectangle (width 2.5, length 4) and print its area and perimeter.',
-      'The area is 10\nThe perimeter is 13',
-      RECT_MODEL,
-      ['`width` و `length` تحت private ونوعهم float',
-       'الـconstructor بدون نوع رجوع، ويحط الباراميترات في الـattributes',
-       'المحيط `2 * (length + width)`، مو الغلط اللي في الشرائح',
-       'print تنادي calculateArea و calculatePerimeter بدون نقطة',
-       'كل تعريف برا الكلاس فيه `Rectangle::`'],
-      ['oop_write', 'oop_scope', 'oop_ctor_rule'],
-      {'t': 'run', 'stdin': '', 'out': 'The area is 10\nThe perimeter is 13'},
-      src=None)
 
 # ───────────────────────────── تدريب الكلاسات ─────────────────────────────
 trace('ob1', 'o5', 3, 'نفس سؤال Test، بس هالمرة `Test t2(6, \'A\');`. وش يطبع؟',
@@ -685,7 +640,7 @@ int main() {
 
 _STMT = ('              Bank Account Statement:\n Depositor Name:    Mohamed\n Account Number:   123456789\n Balance:          %s SR\n')
 write('ob2', 'o8', 3, 'اكتب كلاس bank فيه: account و balance و cash و withdraw و name، ودوال: input و display و input1 و credit. وسوّ object ونادِ الدوال.',
-      'Write a C++ program to create a class bank with members: account, balance, cash, withdraw and name and for methods: input, display, input1 and credit. Also create an object and call the methods display.',
+      'Write a C++ program to create a class bank with members: account, balance, cash, withdraw and name and for methods: input, display, input1 and credit. Also create an object and call the methods display. (12 marks)',
       'Enter Depositor Name: Mohamed\nEnter Account Number: 123456789\nEnter Depositor amount: 3000\n'
       '              Bank Account Statement:\n Depositor Name:    Mohamed\n Account Number:   123456789\n Balance:          3000 SR\n'
       ' How many operations you do on your account? 2\n Press 1 for depositing money\n Press 2 for withdrawing money:\n1\nEnter deposit amount: 1500\n'
@@ -743,7 +698,7 @@ int main() {
 }'''
 
 write('ob3', 'o8', 2, 'اكتب كلاس Student فيه id و studentname و grade، وconstructor بدون باراميترات، وconstructor بباراميترات، ودالة display.',
-      'Write a c++ program to create a class Student with student id, studentname, grade as attributes and create constructor, constructor with parameters and display method.',
+      'Write a c++ program to create a class Student with student id, studentname, grade as attributes and create constructor, constructor with parameters and display method. (10 Marks)',
       None,
       STUDENT381_MODEL,
       ['ثلاث attributes تحت private',
@@ -780,14 +735,6 @@ trace('ob6', 'o5', 2, 'وش يطبع؟',
        ('1 9 7', 'area تضرب: 2 × 5 = 10.', 'calc')],
       0, {'t': 'out'},
       code='class Box {\nprivate:\n  int w, h;\npublic:\n  Box();\n  Box(int s);\n  Box(int a, int b);\n  int area();\n};\nBox::Box() {\n  w = 1;\n  h = 1;\n}\nBox::Box(int s) {\n  w = s;\n  h = s;\n}\nBox::Box(int a, int b) {\n  w = a;\n  h = b;\n}\nint Box::area() {\n  return w * h;\n}\nint main() {\n  Box b1;\n  Box b2(3);\n  Box b3(2, 5);\n  cout << b1.area() << " " << b2.area() << " " << b3.area();\n}')
-
-_ACC_FILL = ('class Account {\nprivate:\n  int number;\n  float balance;\npublic:\n  Account(int n, float b);\n  float getBalance();\n};\n'
-             'Account::Account(int n, float b) {\n  number = n;\n  %s\n}\nfloat Account::getBalance() {\n  return balance;\n}')
-fill('ob7', 'o5', 1, 'كمّل الـconstructor: السطر الناقص يحط الرصيد.',
-     _ACC_FILL % '______________', 'balance = b;', [],
-     ['الـattribute على اليسار والباراميتر على اليمين', 'ما تكتب نوع قبلها (`float balance = b;` تسوي متغير جديد محلي)'],
-     ['oop_ctor_rule', 'oop_shadow'],
-     {'t': 'fill', 'template': _ACC_FILL % '@@' + '\nint main() {\n  Account a(5, 250.5);\n  cout << a.getBalance();\n}', 'cases': [('', '250.5')]})
 
 mcq('ob8', 'o3', 2, 'متغير انعرّف **داخل** دالة من دوال الكلاس (مثل `int temp;` داخل `display()`). وش يكون؟',
     [('متغير محلي: ينشاف داخل هالدالة بس', 'مثل أي متغير داخل دالة. الـattributes هي اللي تنعرّف في الكلاس نفسه.', None),
@@ -836,7 +783,7 @@ fill('ob12', 'o8', 2, 'صلّحنا constructor حق Part: الباراميتر�
      {'t': 'fill', 'template': _PART_FIX % '@@', 'cases': [('', PART_OUT)]},
      src='فاينل 2018 (بعد تصحيح خطأ المفتاح)')
 
-bank('obank', ['ob1', 'ob6', 'ob9', 'ob7', 'ob12', 'ob8', 'ob10', 'ob11', 'ob5', 'ob4', 'o8_q3', 'ob3', 'ob2'])
+bank('obank', ['ob1', 'ob6', 'ob9', 'ob12', 'ob8', 'ob10', 'ob11', 'ob5', 'ob4', 'ob2'])
 
 # ───────────────────────────── مدموج: كلاس + نصوص ─────────────────────────────
 trace('mx7', 'o3', 2, 'وش يطبع؟',
@@ -923,7 +870,7 @@ write('m25', 'o8', 2, 'اكتب كلاس Book فيه title و price (private)، 
 BANKS['mock'] = BANKS['mock'] + ['m21', 'm22', 'm23', 'm24', 'm25']
 
 # ───────────────────────────── تمارين داخل الشرح ─────────────────────────────
-# Slide code the student writes at the point it is taught, plus checkpoints.
+# Exam-style writing inside the explanation, plus checkpoints.
 
 mcq('o1_uml', 'o1', 1, 'في الـUML، وش يعني السطر `- balance: float`؟',
     [('attribute اسمه balance نوعه float، وهو private', '`-` تعني private، والسطر في طبقة الـattributes: الاسم ثم `:` ثم النوع.', None),
@@ -932,33 +879,7 @@ mcq('o1_uml', 'o1', 1, 'في الـUML، وش يعني السطر `- balance: fl
      ('متغير قيمته سالبة اسمه balance', '`-` في الـUML مو علامة سالب، هي رمز private.', 'oop_uml')],
     0, {'t': 'manual', 'why': 'UML notation from slides 13-14 (not code)'})
 
-write('o1_w1', 'o1', 1, 'اكتب كلاس Course من هالـUML.',
-      'Write class Course based on the UML: + courseName: string, + hours: int.',
-      None,
-      'class Course {\npublic:\n  string courseName;\n  int hours;\n};',
-      ['كلمة `class` صغيرة، بعدها اسم الكلاس', '`+` في الـUML يعني تكتبها تحت `public:`', 'كل attribute: النوع ثم الاسم ثم `;`', '`;` بعد قوس الكلاس الأخير'],
-      ['oop_semicolon', 'oop_uml', 'oop_write'],
-      {'t': 'run_with', 'template': '@@\nint main() {\n  Course c;\n  c.courseName = "X";\n  c.hours = 1;\n  cout << c.courseName << c.hours;\n}', 'out': 'X1'},
-      code='Course\n+ courseName: string\n+ hours: int', src='الكلاسات ش26 و 29')
-
-write('o1_w2', 'o1', 1, 'اكتب main: سوّ objectين course1 و course2 من Course، وعطهم القيم، واطبعهم مثل الـsample run.',
-      'In main, create two Course objects. Set course1 to "CSC 115" with 3 hours and course2 to "CSC 111" with 4 hours, then print them.',
-      'CSC 115 has 3 hours.\nCSC 111 has 4 hours.',
-      'int main() {\n  Course course1, course2;\n  course1.courseName = "CSC 115";\n  course1.hours = 3;\n  course2.courseName = "CSC 111";\n  course2.hours = 4;\n  cout << course1.courseName << " has " << course1.hours << " hours." << endl;\n  cout << course2.courseName << " has " << course2.hours << " hours.";\n}',
-      ['`Course course1, course2;` مثل تعريف المتغيرات', 'كل قيمة تنحط بالنقطة: `course1.hours = 3;`', 'الطباعة تاخذ القيم من الـobject بالنقطة', 'كل object يتعامل مع صناديقه هو'],
-      ['oop_dot', 'oop_classobj'],
-      {'t': 'run_with', 'template': 'class Course {\npublic:\n  string courseName;\n  int hours;\n};\n@@', 'out': 'CSC 115 has 3 hours.\nCSC 111 has 4 hours.'},
-      code='class Course {\npublic:\n  string courseName;\n  int hours;\n};', src='الكلاسات ش30')
-
 _PERSON = 'class Person {\nprivate:\n  string name;\n  int dateOfBirth;\n  char gender;\npublic:\n  string email;\n  int calculateAge();\n};'
-write('o2_w1', 'o2', 1, 'اكتب كلاس Person من هالـUML.',
-      'Write class Person based on the UML.',
-      None, _PERSON,
-      ['اللي قدامه `-` تحت `private:`', 'اللي قدامه `+` تحت `public:`', 'الدالة تنكتب prototype: `int calculateAge();`', '`;` بعد قوس الكلاس'],
-      ['oop_uml', 'oop_private', 'oop_semicolon'],
-      {'t': 'run_with', 'template': '@@\nint Person::calculateAge() { return 0; }\nint main() {\n  Person p;\n  p.email = "a";\n  cout << p.email << p.calculateAge();\n}', 'out': 'a0'},
-      code='Person\n- name: string\n- dateOfBirth: int\n- gender: char\n+ email: string\n+ calculateAge(): int', src='الكلاسات ش39')
-
 _P39 = '#include <iostream>\n#include <string>\nusing namespace std;\n' + _PERSON + '\nint main() {\n  Person p1;\n  %s\n}'
 table('o2_person', 'o2', 1, 'تمرين الشرائح: على كلاس Person، أي سطر يصح نكتبه في main؟',
       _PERSON + '\nint main() {\n  Person p1;\n  // ?\n}',
@@ -970,165 +891,6 @@ table('o2_person', 'o2', 1, 'تمرين الشرائح: على كلاس Person،
       {'t': 'compile_rows', 'rows': [_P39 % 'p1.name = "Norah";', _P39 % 'p1.dateOfBirth = 1998;', _P39 % "p1.gender = 'F';",
                                       _P39 % 'p1.email = "norah@hotmail.com";', _P39 % 'p1.calculateAge();']},
       src='الكلاسات ش39', en='Identify whether the following statements are valid or invalid according to the following class.')
-
-_COURSE33 = 'class Course {\npublic:\n  string courseName;\n  int hours;\n  void inputDataFromKeyboard();\n  void display();\n};\nvoid Course::display() {\n  cout << courseName << " has " << hours << " hours." << endl;\n}'
-write('o3_w1', 'o3', 2, 'اكتب تعريف `inputDataFromKeyboard` برا الكلاس: تسأل عن اسم المادة وساعاتها وتقراهم. بعدين اكتب main: course1 و course2، كل واحد تقرا بياناته وتعرضه.',
-      'Define inputDataFromKeyboard() outside the class to read the course name and hours. Then write main: create course1 and course2, read each one and display it.',
-      'Enter course name: CSC115\nEnter course hours: 3\nCSC115 has 3 hours.\nEnter course name: CSC111\nEnter course hours: 4\nCSC111 has 4 hours.',
-      'void Course::inputDataFromKeyboard() {\n  cout << "Enter course name: ";\n  cin >> courseName;\n  cout << "Enter course hours: ";\n  cin >> hours;\n}\nint main() {\n  Course course1, course2;\n  course1.inputDataFromKeyboard();\n  course1.display();\n  course2.inputDataFromKeyboard();\n  course2.display();\n}',
-      ['الترويسة `void Course::inputDataFromKeyboard()`', 'داخلها `cin >> courseName;` بدون نقطة: تقرا في الـobject اللي ناداها', 'في main كل نداء على object: `course1.inputDataFromKeyboard();`', 'نفس الدالة تنادى مرتين، كل مرة على object'],
-      ['oop_scope', 'oop_which_obj', 'oop_dot'],
-      {'t': 'run_with', 'template': _COURSE33 + '\n@@', 'stdin': 'CSC115\n3\nCSC111\n4\n',
-       'out': 'Enter course name: Enter course hours: CSC115 has 3 hours.\nEnter course name: Enter course hours: CSC111 has 4 hours.'},
-      code=_COURSE33, src='الكلاسات ش33 و 34',
-      explain='الدالة نفسها مكتوبة مرة وحدة، بس كل نداء يعبّي صناديق object مختلف: `course1.inputDataFromKeyboard()` تقرا في course1، والثانية في course2.')
-
-_RECT22 = 'class Rectangle {\nprivate:\n  float width;\n  float length;\npublic:\n  float calculateArea();\n  float calculatePerimeter();\n  void print();\n};'
-write('o3_w2', 'o3', 2, 'عندك كلاس Rectangle من الشريحة 22. اكتب تعريف الدوال الثلاث برا الكلاس: المساحة، والمحيط الصح، و print تطبعهم.',
-      'Define calculateArea(), calculatePerimeter() and print() outside the class Rectangle.',
-      None,
-      'float Rectangle::calculateArea() {\n  return length * width;\n}\nfloat Rectangle::calculatePerimeter() {\n  return 2 * (length + width);\n}\nvoid Rectangle::print() {\n  cout << "The area is " << calculateArea() << endl;\n  cout << "The perimeter is " << calculatePerimeter();\n}',
-      ['كل ترويسة فيها نوع الرجوع ثم `Rectangle::`', 'المحيط `2 * (length + width)`، مو اللي في الشريحة', 'print تنادي `calculateArea()` و `calculatePerimeter()` بدون نقطة', 'الدوال توصل لـwidth و length حتى لو private'],
-      ['oop_scope', 'oop_which_obj', 'oop_write'],
-      {'t': 'run_with', 'template': _RECT22.replace('public:\n', 'public:\n  void setSize(float w, float l) { width = w; length = l; }\n') + '\n@@\nint main() {\n  Rectangle r;\n  r.setSize(2.5, 4);\n  r.print();\n}',
-       'out': 'The area is 10\nThe perimeter is 13'},
-      code=_RECT22, src='الكلاسات ش22')
-
-_CLOCK82 = 'class Clock {\nprivate:\n  int hour, min, sec;\npublic:\n  void incrementHours();\n  void incrementMinutes();\n};\nvoid Clock::incrementHours() {\n  hour++;\n  if (hour > 23)\n    hour = 0;\n}'
-write('o3_w3', 'o3', 2, 'في كلاس Clock، الدالة incrementHours جاهزة. اكتب incrementMinutes: تزيد الدقايق 1، وإذا صارت أكثر من 59 ترجعها 0 وتنادي incrementHours.',
-      'Define incrementMinutes(): add one minute; if the minutes pass 59, set them to 0 and call incrementHours().',
-      None,
-      'void Clock::incrementMinutes() {\n  min++;\n  if (min > 59) {\n    min = 0;\n    incrementHours();\n  }\n}',
-      ['الترويسة `void Clock::incrementMinutes()`', 'أقواس `{ }` بعد الـif لأن داخلها سطرين', 'تنادي `incrementHours();` بدون نقطة، فتشتغل على نفس الـobject'],
-      ['oop_scope', 'oop_which_obj'],
-      {'t': 'run_with', 'template': _CLOCK82.replace('public:\n', 'public:\n  void set(int h, int m) { hour = h; min = m; sec = 0; }\n  void show() { cout << hour << ":" << min; }\n')
-                                    + '\n@@\nint main() {\n  Clock c;\n  c.set(23, 59);\n  c.incrementMinutes();\n  c.show();\n  cout << " ";\n  c.set(5, 10);\n  c.incrementMinutes();\n  c.show();\n}',
-       'out': '0:0 5:11'},
-      code=_CLOCK82, src='الكلاسات ش82')
-
-_GETSET_MODEL = '''#include <iostream>
-#include <string>
-using namespace std;
-class Course {
-private:
-  string courseName;
-  int hours;
-public:
-  string getCourseName();
-  int getHours();
-  void setCourseName(string n);
-  void setHours(int h);
-};
-string Course::getCourseName() {
-  return courseName;
-}
-int Course::getHours() {
-  return hours;
-}
-void Course::setCourseName(string n) {
-  courseName = n;
-}
-void Course::setHours(int h) {
-  hours = h;
-}
-int main() {
-  Course course1, course2;
-  course1.setCourseName("CSC115");
-  course1.setHours(3);
-  course2.setCourseName("CSC111");
-  course2.setHours(4);
-  cout << course1.getCourseName() << " has " << course1.getHours() << " hours." << endl;
-  cout << course2.getCourseName() << " has " << course2.getHours() << " hours." << endl;
-}'''
-write('o4_w1', 'o4', 2, 'كمّل كلاس Course: اكتب getCourseName و setCourseName (الـprototype داخل الكلاس والتعريف برا). بعدين اكتب main الشريحة 50: course1 و course2 بالـsetters، واطبعهم بالـgetters.',
-      'Add getCourseName() and setCourseName(string n) to class Course. Then in main, set two courses with the setters and print them with the getters.',
-      'CSC115 has 3 hours.\nCSC111 has 4 hours.',
-      _GETSET_MODEL,
-      ['الـprototypes تحت `public:`: `string getCourseName();` و `void setCourseName(string n);`', 'الـgetter نوعه string وفيه `return courseName;`', 'الـsetter نوعه void وفيه `courseName = n;`', 'في main تستخدم الـsetters والـgetters، مو `course1.courseName`'],
-      ['oop_getset', 'oop_private', 'oop_scope'],
-      {'t': 'run', 'stdin': '', 'out': 'CSC115 has 3 hours.\nCSC111 has 4 hours.'},
-      code='class Course {\nprivate:\n  string courseName;\n  int hours;\npublic:\n  int getHours();\n  void setHours(int h);\n  // add getCourseName and setCourseName\n};\nint Course::getHours() {\n  return hours;\n}\nvoid Course::setHours(int h) {\n  hours = h;\n}',
-      src='الكلاسات ش49 و 50')
-
-_SETTIME = 'void Clock::setTime(int h, int m, int s) {\n  if (h >= 0 && h < 24)\n    hour = h;\n  else\n    hour = 0;\n  if (m >= 0 && m < 60)\n    min = m;\n  else\n    min = 0;\n  if (s >= 0 && s < 60)\n    sec = s;\n  else\n    sec = 0;\n}'
-_CLOCK78 = 'class Clock {\nprivate:\n  int hour, min, sec;\npublic:\n  void setTime(int h, int m, int s);\n  void printTime();\n};'
-write('o4_w2', 'o4', 2, 'اكتب setTime لكلاس Clock: تاخذ h و m و s، وكل قيمة برا مداها تحط بدالها 0 (الساعة من 0 لين 23، والدقايق والثواني من 0 لين 59).',
-      'Define setTime(int h, int m, int s). Any value out of its range (hours 0-23, minutes and seconds 0-59) is set to 0.',
-      None, _SETTIME,
-      ['الترويسة `void Clock::setTime(int h, int m, int s)`', 'كل attribute له if و else لحاله', 'الشرط فيه `&&`: من 0 وأقل من 24 (أو 60)', 'الـsetter نوعه void'],
-      ['oop_getset', 'oop_scope', 'range_and'],
-      {'t': 'run_with', 'template': _CLOCK78 + '\nvoid Clock::printTime() {\n  cout << hour << ":" << min << ":" << sec << endl;\n}\n@@\nint main() {\n  Clock c;\n  c.setTime(3, 48, 52);\n  c.printTime();\n  c.setTime(25, 30, 60);\n  c.printTime();\n}',
-       'out': '3:48:52\n0:30:0'},
-      code=_CLOCK78, src='الكلاسات ش78 و 79')
-
-_COURSE59 = 'class Course {\nprivate:\n  string courseName;\n  int hours;\npublic:\n  Course();\n  Course(string n, int h);\n  void display();\n};'
-write('o5_w1', 'o5', 2, 'اكتب الـconstructorين لكلاس Course: الأول بدون باراميترات يحط "***" و 0، والثاني ياخذ n و h ويحطهم.',
-      'Define the default constructor (courseName "***", hours 0) and the constructor with parameters for class Course.',
-      None,
-      'Course::Course() {\n  courseName = "***";\n  hours = 0;\n}\nCourse::Course(string n, int h) {\n  courseName = n;\n  hours = h;\n}',
-      ['ما فيه نوع رجوع قبل `Course::Course`، ولا حتى void', 'الاسم مرتين: `Course::Course`', 'الثاني: الـattribute على اليسار والباراميتر على اليمين'],
-      ['oop_ctor_rule', 'oop_scope', 'oop_shadow'],
-      {'t': 'run_with', 'template': _COURSE59 + '\nvoid Course::display() {\n  cout << courseName << " has " << hours << " hours." << endl;\n}\n@@\nint main() {\n  Course c1;\n  Course c2("CSC115", 3);\n  c1.display();\n  c2.display();\n}',
-       'out': '*** has 0 hours.\nCSC115 has 3 hours.'},
-      code=_COURSE59, src='الكلاسات ش59 و 60')
-
-_ACC63 = ('class Account {\nprivate:\n  int number;\n  float balance;\npublic:\n  Account();\n  Account(int n, float b);\n  float getBalance();\n};\n'
-          'Account::Account() {\n  number = 0;\n  balance = 0.0;\n}\nAccount::Account(int n, float b) {\n  number = n;\n  balance = b;\n}\nfloat Account::getBalance() {\n  return balance;\n}\n'
-          'int main() {\n  %s\n  cout << account2.getBalance();\n}')
-fill('o5_f1', 'o5', 1, 'اكتب سطر في main يسوي object اسمه account2، رقمه 111 ورصيده 6200، بالـconstructor اللي ياخذ قيم.',
-     _ACC63 % '______________', 'Account account2(111, 6200);', [],
-     ['اسم الكلاس ثم اسم الـobject', 'القيم بين أقواس بنفس ترتيب الباراميترات: الرقم ثم الرصيد', 'ما تكتب أنواع داخل الأقواس، ولا تنادي الـconstructor بنفسك'],
-     ['oop_ctor_pick', 'oop_ctor_rule'],
-     {'t': 'fill', 'template': _ACC63 % '@@', 'cases': [('', '6200')]},
-     src='الكلاسات ش63')
-
-_CLOCK86 = 'class Clock {\nprivate:\n  int hour, min, sec;\npublic:\n  Clock();\n  void setTime(int h, int m, int s);\n  void printTime();\n};'
-write('o5_w2', 'o5', 2, 'اكتب الـdefault constructor لكلاس Clock بطريقتين: مرة تصفّر الثلاثة بنفسك، ومرة تنادي `setTime(0, 0, 0)`.',
-      'Write the default constructor of class Clock in two ways: set the three attributes to 0, or call setTime(0, 0, 0).',
-      None,
-      'Clock::Clock() {\n  hour = 0;\n  min = 0;\n  sec = 0;\n}',
-      ['ما فيه نوع رجوع', 'الطريقة الثانية تنادي setTime بدون نقطة، فتشتغل على نفس الـobject', 'الطريقتين يطلعون نفس النتيجة'],
-      ['oop_ctor_rule', 'oop_which_obj'],
-      {'t': 'run_with', 'template': _CLOCK86 + '\n' + _SETTIME + '\nvoid Clock::printTime() {\n  cout << hour << ":" << min << ":" << sec;\n}\n@@\nint main() {\n  Clock c;\n  c.printTime();\n}',
-       'out': '0:0:0'},
-      code=_CLOCK86, src='الكلاسات ش86 و 87', variants=['Clock::Clock() {\n  setTime(0, 0, 0);\n}'],
-      explain='ونفس الفكرة للـconstructor اللي ياخذ قيم (ش87): `Clock::Clock(int h, int m, int s) { setTime(h, m, s); }`، فيستفيد من الفحص اللي في setTime.')
-
-_CLOCK84 = 'class Clock {\nprivate:\n  int hour, min, sec;\npublic:\n  Clock(int h, int m, int s);\n  void makeCopy(Clock c);\n  void printTime();\n};'
-write('o6_w1', 'o6', 2, 'اكتب makeCopy لكلاس Clock: تاخذ Clock اسمه c، وتنسخ ساعاته ودقايقه وثوانيه في الـobject اللي ناداها.',
-      'Define makeCopy(Clock c) that copies the time of c into the calling object.',
-      None,
-      'void Clock::makeCopy(Clock c) {\n  hour = c.hour;\n  min = c.min;\n  sec = c.sec;\n}',
-      ['الترويسة `void Clock::makeCopy(Clock c)`', 'على اليسار attributes الـobject اللي نادى (بدون نقطة)', 'على اليمين `c.hour`: صناديق النسخة المرسلة', 'تقدر تقرا `c.hour` لأنك داخل نفس الكلاس'],
-      ['oop_which_obj', 'oop_copy', 'oop_scope'],
-      {'t': 'run_with', 'template': _CLOCK84 + '\nClock::Clock(int h, int m, int s) {\n  hour = h;\n  min = m;\n  sec = s;\n}\nvoid Clock::printTime() {\n  cout << hour << ":" << min << ":" << sec;\n}\n@@\nint main() {\n  Clock c1(1, 2, 3);\n  Clock c2(3, 30, 15);\n  c1.makeCopy(c2);\n  c1.printTime();\n}',
-       'out': '3:30:15'},
-      code=_CLOCK84, src='الكلاسات ش84')
-
-_CLOCK85 = 'class Clock {\nprivate:\n  int hour, min, sec;\npublic:\n  Clock();\n  Clock(int h, int m, int s);\n  Clock getCopy();\n  void printTime();\n};'
-write('o6_w2', 'o6', 3, 'اكتب getCopy لكلاس Clock: ترجّع object جديد فيه نفس الوقت. (في main بنكتب `c1 = c2.getCopy();`)',
-      'Define getCopy() that returns a new Clock with the same time. In main: c1 = c2.getCopy();',
-      None,
-      'Clock Clock::getCopy() {\n  Clock c(hour, min, sec);\n  return c;\n}',
-      ['نوع الرجوع `Clock` قبل `Clock::getCopy()`', 'تسوي object محلي بالـconstructor: `Clock c(hour, min, sec);`', '`return c;` ترجّعه', 'في main `c1 = c2.getCopy();` تنسخ اللي رجع في c1'],
-      ['oop_ctor_pick', 'oop_copy', 'oop_scope'],
-      {'t': 'run_with', 'template': _CLOCK85 + '\nClock::Clock() {\n  hour = 0;\n  min = 0;\n  sec = 0;\n}\nClock::Clock(int h, int m, int s) {\n  hour = h;\n  min = m;\n  sec = s;\n}\nvoid Clock::printTime() {\n  cout << hour << ":" << min << ":" << sec;\n}\n@@\nint main() {\n  Clock c1;\n  Clock c2(3, 30, 15);\n  c1 = c2.getCopy();\n  c1.printTime();\n}',
-       'out': '3:30:15'},
-      code=_CLOCK85, src='الكلاسات ش85',
-      explain='`Clock` في البداية نوع الرجوع، و `Clock::` يقول إنها دالة من كلاس Clock. وداخلها `Clock c(hour, min, sec);` تشغّل الـconstructor اللي ياخذ قيم، بقيم الـobject اللي نادى (c2).')
-
-_EMP = ('class Employee {\nprivate:\n  string name;\n  int ID;\n  float salary;\npublic:\n  Employee();\n  void readInfo();\n  void printInfo();\n};\n'
-        'Employee::Employee() {\n  name = "***";\n  ID = 0;\n  salary = 0.0;\n}\nvoid Employee::readInfo() {\n  cin >> name >> ID >> salary;\n}\n'
-        'void Employee::printInfo() {\n  cout << name << " " << ID << " " << salary << endl;\n}')
-write('o7_w1', 'o7', 2, 'عندك كلاس Employee جاهز. اكتب main: مصفوفة فيها 3 موظفين، ولوب يقرا بيانات كل واحد بـreadInfo، ولوب ثاني يطبعهم بـprintInfo.',
-      'Write main: create an array of 3 Employee objects, read each one with readInfo() in a loop, then print them with printInfo() in another loop.',
-      'Sara 111 6500\nAli 112 7000\nNora 113 8000\nSara 111 6500\nAli 112 7000\nNora 113 8000',
-      'int main() {\n  Employee empArray[3];\n  for (int i = 0; i < 3; i++)\n    empArray[i].readInfo();\n  for (int i = 0; i < 3; i++)\n    empArray[i].printInfo();\n}',
-      ['`Employee empArray[3];` تسوي 3 objects، وكل واحد يشتغل له `Employee()` لحاله', 'اللوب من 0 لين أقل من 3', '`empArray[i].readInfo();`: الرقم ثم النقطة ثم الدالة'],
-      ['oop_array', 'loop_bound', 'oop_dot'],
-      {'t': 'run_with', 'template': _EMP + '\n@@', 'stdin': 'Sara 111 6500\nAli 112 7000\nNora 113 8000\n',
-       'out': 'Sara 111 6500\nAli 112 7000\nNora 113 8000'},
-      code=_EMP, src='الكلاسات ش70 لين 72')
 
 ACCOUNT_FULL = '''#include <iostream>
 using namespace std;
@@ -1193,3 +955,112 @@ write('o8_w1', 'o8', 3, 'تمرين الشرائح: اكتب كلاس Account ح
       code='Account\n- number: int\n- balance: float\n+ Account()\n+ Account(int n, float b)\n+ deposit(float amount): void\n+ withdraw(float amount): void',
       src='الكلاسات ش61 لين 63',
       explain='1. **الكلاس:** من الـUML، اللي قدامه `-` تحت private، واللي قدامه `+` تحت public. وأضفت الـsetters والـgetters لأن نص السؤال طلبها.\n2. **الـconstructors:** الافتراضي يحط 0، والثاني ينسخ n و b.\n3. **التعريفات:** deposit تجمع، و withdraw تطرح بس إذا الرصيد يكفي، وكل setter وgetter سطر واحد.\n4. **main:** نفس الشريحة 63: account1 = 4600 - 200 = 4400، و account2 = 6200 + 550 = 6750.')
+
+RECT_X = """#include <iostream>
+using namespace std;
+class Rectangle {
+private:
+  float width;
+  float length;
+public:
+  void readData();
+  float area();
+  float perimeter();
+  void showData();
+};
+void Rectangle::readData() {
+  cout << "Enter width: ";
+  cin >> width;
+  cout << "Enter length: ";
+  cin >> length;
+}
+float Rectangle::area() {
+  return width * length;
+}
+float Rectangle::perimeter() {
+  return 2 * (width + length);
+}
+void Rectangle::showData() {
+  cout << "Width: " << width << endl;
+  cout << "Length: " << length << endl;
+  cout << "Area: " << area() << endl;
+  cout << "Perimeter: " << perimeter() << endl;
+}
+int main() {
+  Rectangle r;
+  r.readData();
+  r.showData();
+  return 0;
+}"""
+write('o3_x', 'o3', 2, 'سؤال بأسلوب الفاينل: اكتب برنامج فيه كلاس Rectangle حسب الجدولين، و main تسوي object وتنادي دواله.',
+      'Write a C++ program to create a class Rectangle with the following specification. In main, create an object and call its methods. (8 marks)',
+      'Enter width: 2.5\nEnter length: 4\nWidth: 2.5\nLength: 4\nArea: 10\nPerimeter: 13',
+      RECT_X,
+      ['width و length تحت `private:`، والأربع دوال تحت `public:`، و `;` بعد الكلاس',
+       'كل تعريف برا الكلاس: النوع ثم `Rectangle::` ثم اسم الدالة',
+       'area و perimeter نوعهم float وفيهم `return`، والمحيط `2 * (width + length)`',
+       'showData تنادي `area()` و `perimeter()` بدون نقطة',
+       'main: `Rectangle r;` ثم `r.readData();` و `r.showData();`'],
+      ['oop_write', 'oop_scope', 'oop_which_obj', 'oop_semicolon'],
+      {'t': 'run', 'stdin': '2.5\n4\n', 'out': 'Enter width: Enter length: Width: 2.5\nLength: 4\nArea: 10\nPerimeter: 13'},
+      spec={'name': 'Rectangle',
+            'private': [('width', 'float'), ('length', 'float')],
+            'public': [('readData()', 'Function to accept values for width and length.'),
+                       ('area()', 'Function to calculate width * length with float return type.'),
+                       ('perimeter()', 'Function to calculate 2 * (width + length) with float return type.'),
+                       ('showData()', 'Function to display the width, length, area and perimeter on the screen.')]},
+      explain='نفس قالب سؤال student في فاينل 411: جدول private، وجدول دوال، و sample run. امش بالترتيب: الكلاس، بعدين تعريف كل دالة برا بـ`Rectangle::`، بعدين main. والرسائل (Enter width: وغيرها) انسخها من الـsample run.')
+
+CLOCK_X = """#include <iostream>
+using namespace std;
+class Clock {
+private:
+  int hour;
+  int min;
+  int sec;
+public:
+  void setTime(int h, int m, int s);
+  int getHours();
+  void printTime();
+};
+void Clock::setTime(int h, int m, int s) {
+%s
+}
+int Clock::getHours() {
+%s
+}
+void Clock::printTime() {
+%s
+}
+int main() {
+  Clock myClock;
+  myClock.setTime(3, 15, 5);
+  myClock.printTime();
+  cout << endl;
+  myClock.setTime(25, 70, 30);
+  myClock.printTime();
+  cout << endl << "Hours: " << myClock.getHours();
+}"""
+_SET_BODY = '  if (h >= 0 && h < 24)\n    hour = h;\n  else\n    hour = 0;\n  if (m >= 0 && m < 60)\n    min = m;\n  else\n    min = 0;\n  if (s >= 0 && s < 60)\n    sec = s;\n  else\n    sec = 0;'
+_PRINT_BODY = '  if (hour < 10)\n    cout << "0";\n  cout << hour << ":";\n  if (min < 10)\n    cout << "0";\n  cout << min << ":";\n  if (sec < 10)\n    cout << "0";\n  cout << sec;'
+write('o4_x', 'o4', 2, 'سؤال بأسلوب فاينل 2018: الكلاس و main جاهزين. كمّل الكود الناقص (جسم setTime و getHours و printTime) عشان يطلع نفس الـoutput.',
+      'Complete the missing code in the program below. Any value out of range is set to 0, and the time is printed as hh:mm:ss. (6 marks)',
+      '03:15:05\n00:00:30\nHours: 0',
+      CLOCK_X % (_SET_BODY, '  return hour;', _PRINT_BODY),
+      ['setTime: كل attribute له if و else، واللي برا مداه يصير 0',
+       'الشرط بـ`&&`: `h >= 0 && h < 24`، والدقايق والثواني أقل من 60',
+       'getHours فيها `return hour;`',
+       'printTime تطبع "0" قبل أي رقم أقل من 10، وبينهم `:`'],
+      ['oop_getset', 'range_and', 'oop_scope'],
+      {'t': 'run', 'stdin': '', 'out': '03:15:05\n00:00:30\nHours: 0'},
+      code=CLOCK_X % ('  // ...............', '  // ...............', '  // ...............'),
+      explain='هذا مثال Clock من الشرائح (ش78 و 80 و 81) بشكل سؤال 2018: setTime هي الـsetter اللي يحمي البيانات (25 و 70 صاروا 0)، و getHours هو الـgetter، و printTime دالة الطباعة.')
+
+trace('o6_q4', 'o6', 2, 'وش يطبع؟',
+      [('23:30:15\n0:30:15', 'getCopy رجّعت نسخة من c2 وانحطت في c1. بعدها c2 زادت ساعة (24 تصير 0)، و c1 ما تتأثر.', None),
+       ('0:30:15\n0:30:15', 'c1 أخذت نسخة قبل ما c2 تتغيّر، فتبقى 23.', 'oop_copy'),
+       ('1:0:0\n0:30:15', '`c1 = c2.getCopy();` نسخت وقت c2 في c1.', 'oop_copy'),
+       ('23:30:15\n24:30:15', 'incrementHours تفحص: 24 أكبر من 23، فتصير 0.', 'calc')],
+      0, {'t': 'out'},
+      code='class Clock {\nprivate:\n  int hour, min, sec;\npublic:\n  Clock(int h, int m, int s);\n  Clock getCopy();\n  void incrementHours();\n  void printTime();\n};\nClock::Clock(int h, int m, int s) {\n  hour = h;\n  min = m;\n  sec = s;\n}\nClock Clock::getCopy() {\n  Clock c(hour, min, sec);\n  return c;\n}\nvoid Clock::incrementHours() {\n  hour++;\n  if (hour > 23)\n    hour = 0;\n}\nvoid Clock::printTime() {\n  cout << hour << ":" << min << ":" << sec << endl;\n}\nint main() {\n  Clock c1(1, 0, 0);\n  Clock c2(23, 30, 15);\n  c1 = c2.getCopy();\n  c2.incrementHours();\n  c1.printTime();\n  c2.printTime();\n}',
+      src='مبني على getCopy في الشرائح (ش85)')

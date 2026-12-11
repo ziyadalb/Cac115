@@ -80,9 +80,14 @@ function qHead(q, num) {
   const st = S.ans[q.id] ? (S.ans[q.id].l ? `<span class="st0" style="color:var(--ok)">${IC.ok} حلّيته</span>` : `<span class="st0" style="color:var(--bad)">آخر مرة غلطت</span>`) : '';
   return `<div class="qh"><span class="num">${num ? 'س' + num : ''}</span><span class="tag">${KIND[q.kind]}</span><span class="tag lv${q.level}">${LEVEL[q.level]}</span>${src}${st}</div>`;
 }
+function specHTML(sp) {
+  const tb = (head, rows) => `<div class="scroll"><table class="t"><thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="spec" dir="ltr"><div class="sh">Private members of class ${esc(sp.name)}</div>${tb(['Member', 'Type'], sp.private)}<div class="sh">Public member functions of class ${esc(sp.name)}</div>${tb(['Function', 'Description'], sp.public)}</div>`;
+}
 function qBody(q) {
   let h = `<div class="ask md">${md(q.ask)}</div>`;
   if (q.en) h += `<div class="en">${esc(q.en)}</div>`;
+  if (q.spec) h += specHTML(q.spec);
   if (q.code) h += codeBlock(q.code);
   if (q.sample && (q.kind === 'write' || q.kind === 'fill')) h += `<div class="sample">${esc(q.sample)}</div>`;
   return h;
