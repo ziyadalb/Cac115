@@ -12,7 +12,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 
 import qlib  # noqa: E402
-import q_strings, q_functions, q_mixed  # noqa: E402,F401
+import q_strings, q_functions, q_mixed, q_oop  # noqa: E402,F401
 import lessons  # noqa: E402
 
 PRELUDE = ('#include <iostream>\n#include <string>\n#include <cmath>\n#include <cctype>\n'
@@ -137,7 +137,10 @@ def check_q(q):
             src = chk['harness'].replace('@@', oc)
             if t == 'value':
                 src = program(src, body=q.get('body', True) and '#include' not in src)
-                out = run_src(src, chk.get('stdin', ''))
+                try:
+                    out = run_src(src, chk.get('stdin', ''))
+                except RuntimeError:          # an option that does not compile cannot be the answer
+                    continue
                 if norm(out) == norm(chk['target']):
                     good.append(i)
             else:
@@ -156,6 +159,21 @@ def check_q(q):
                 fails.append(i)
         if fails != [q['ans']]:
             return 'failing options %s, declared %s' % (fails, q['ans'])
+        return None
+    if t == 'compile_set':
+        for src, want in chk['cases']:
+            ok, _, err = compile_src(program(src), syntax_only=True)
+            if ok != want:
+                return 'expected compiles=%s for:\n%s\n%s' % (want, src, err[:300])
+        return None
+    if t == 'run_has':
+        out = run_src(code_of(q, chk), chk.get('stdin', ''))
+        for h in chk.get('has', []):
+            if h not in out:
+                return 'output lacks %r: %r' % (h, out[:300])
+        for h in chk.get('lacks', []):
+            if h in out:
+                return 'output has %r' % h
         return None
     if t == 'compile_ok':
         ok, _, err = compile_src(chk['program'], syntax_only=True)

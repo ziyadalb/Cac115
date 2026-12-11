@@ -3,15 +3,19 @@ const D = JSON.parse(document.getElementById('data').textContent);
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const md = t => esc(t).split(/(`[^`]+`)/).map(p => p.length > 1 && p[0] === '`' && p[p.length - 1] === '`' ? `<code dir="ltr">${p.slice(1, -1)}</code>` : p.replace(/(^|[\s(،:«*])(-\d+(?:\.\d+)?)/g, '$1<span class="neg">$2</span>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')).join('').replace(/\n/g, '<br>');
+// arithmetic like "x = 1 - 2 = -1" or "3 × 4 = 12" reads left to right as one unit inside Arabic text
+const OPND = '(?:\\*\\*)?-?(?:[A-Za-z_][\\w.]*(?:\\[\\w+\\])?(?:\\([\\w, .]*\\))?|\\d+(?:\\.\\d+)?)(?:\\*\\*)?';
+const OPR = '(?:\\s*(?:==|!=|&lt;=|&gt;=|&lt;|&gt;|[-+×/%=])\\s*|\\s\\*\\s)';
+const MATH = new RegExp(`(^|[\\s(،:«])(${OPND}(?:${OPR}${OPND})+)(?=$|[\\s.،:)»؟!])`, 'g');
+const md = t => esc(t).split(/(`[^`]+`)/).map(p => p.length > 1 && p[0] === '`' && p[p.length - 1] === '`' ? `<code dir="ltr">${p.slice(1, -1)}</code>` : p.replace(MATH, '$1<span class="mth">$2</span>').replace(/(^|[\s(،:«*])(-\d+(?:\.\d+)?)/g, '$1<span class="neg">$2</span>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')).join('').replace(/\n/g, '<br>');
 const AR = /[؀-ۿ]/;
 const LEVEL = {1: 'سهل', 2: 'متوسط', 3: 'صعب'};
 const KIND = {mcq: 'اختيار', trace: 'تتبع', table: 'جدول تتبع', write: 'كتابة', fill: 'أكمل السطر'};
-const CH = {pre: 'قبل تبدأ', str: 'النصوص', fn: 'الدوال'};
+const CH = {pre: 'قبل تبدأ', str: 'النصوص', fn: 'الدوال', oop: 'الكلاسات'};
 const IDEA = Object.fromEntries(D.ideas.map(i => [i.id, i]));
-const SEQ = ['pre', ...D.ideas.filter(i => i.ch === 'str').map(i => i.id), 'sbank', ...D.ideas.filter(i => i.ch === 'fn').map(i => i.id), 'fbank', 'mixed', 'mock', 'traps'];
-const PAGE = {sbank: 'تدريب النصوص', fbank: 'تدريب الدوال', mixed: 'أسئلة مدموجة', mock: 'الاختبار التجريبي', traps: 'ورقة الفخاخ', ref: 'المرجع', words: 'القاموس', mistakes: 'أغلاطي', practice: 'أعد اللي غلطت فيه', home: 'الرئيسية'};
-const ALLQ = [...new Set([...D.ideas.flatMap(i => i.quick), ...D.banks.sbank, ...D.banks.fbank, ...D.banks.mixed])];
+const SEQ = ['pre', ...D.ideas.filter(i => i.ch === 'str').map(i => i.id), 'sbank', ...D.ideas.filter(i => i.ch === 'fn').map(i => i.id), 'fbank', ...D.ideas.filter(i => i.ch === 'oop').map(i => i.id), 'obank', 'mixed', 'mock', 'traps'];
+const PAGE = {sbank: 'تدريب النصوص', fbank: 'تدريب الدوال', obank: 'تدريب الكلاسات', mixed: 'أسئلة مدموجة', mock: 'الاختبار التجريبي', traps: 'ورقة الفخاخ', ref: 'المرجع', words: 'القاموس', mistakes: 'أغلاطي', practice: 'أعد اللي غلطت فيه', home: 'الرئيسية'};
+const ALLQ = [...new Set([...D.ideas.flatMap(i => i.quick), ...D.banks.sbank, ...D.banks.fbank, ...D.banks.obank, ...D.banks.mixed])];
 
 /* ---------- state ---------- */
 const KEY = 'csc115-review-v1';
@@ -34,7 +38,7 @@ function record(qid, ok, tag) {
 const done = id => IDEA[id] && IDEA[id].quick.every(q => S.ans[q]);
 
 /* ---------- code highlight ---------- */
-const KW = new Set('if else for while do switch case break default return continue using namespace const static_cast true false'.split(' '));
+const KW = new Set('if else for while do switch case break default return continue using namespace const static_cast true false class public private protected struct this'.split(' '));
 const TY = new Set('int float double char bool void string'.split(' '));
 const LB = new Set('cout cin endl getline std'.split(' '));
 const TOK = /(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*")|('(?:\\.|[^'\\\n])*')|(#\s*\w+(?:\s*<[^>\n]*>)?)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)/g;
@@ -159,6 +163,7 @@ function card(qid, num, host, mode = 'learn', pre = null) {
   function reveal() {
     const b = $('[data-a="reveal"]', el); if (b) b.parentElement.remove();
     let h = `<h3 style="margin-top:12px">الحل</h3>${codeBlock(q.model)}`;
+    if (q.explain) h += `<div class="box expl md"><span class="lb">كيف تفكر فيه:</span>${md(q.explain)}</div>`;
     const vars = q.variants || [];
     if (vars.length) h += `<div class="md small">وهذي بعد صحيحة:</div>${vars.map(v => codeBlock(v)).join('')}`;
     if (q.note) h += `<div class="box note md">${md(q.note)}</div>`;
@@ -287,11 +292,33 @@ function showVal(v) {
   if (v.k === 'char') return esc("'" + v.v + "'");
   return esc(v.v);
 }
+function fieldVal(f, q) {
+  if (f.k === 'array') return `<span class="arr">${f.it.map((x, i) => `<span class="${q && q.it && q.it[i] !== x ? 'chg' : ''}">${x == null ? '؟' : esc(x)}<small>${i}</small></span>`).join('')}</span>`;
+  return f.v == null ? '<span class="u">؟</span>' : showVal(f);
+}
+function objHTML(o, p) {
+  const pf = p && p.f ? Object.fromEntries(p.f.map(x => [x.n, x])) : {};
+  const rows = o.f.length ? o.f.map(f => {
+    const q = pf[f.n];
+    const ch = q && JSON.stringify([q.v, q.it]) !== JSON.stringify([f.v, f.it]);
+    return `<div class="of ${ch ? 'chg' : ''}"><span class="fk">${esc(f.n)}</span><span class="fv">${fieldVal(f, q)}</span></div>`;
+  }).join('') : '<div class="of none" dir="rtl">(ما فيه attributes)</div>';
+  return `<div class="obj">${rows}</div>`;
+}
 function roomsLab(id, host) {
   const L = D.labs[id];
   if (!L) return;
   let k = 0;
-  host.innerHTML = `<div class="lab rooms" tabindex="0"><div class="lh"><b>${esc(L.title)}</b><span>${esc(L.src)}</span></div><div class="leg"><span><i class="sw ex"></i>السطر اللي انتفذ للتو</span><span><b class="nxm">▸</b>السطر الجاي</span><span><i class="sw g"></i>الممر: المتغيرات العامة</span><span><i class="sw m"></i>غرفة main</span><span><i class="sw f"></i>غرفة الدالة اللي انتنادت</span><span><em class="ptag">نسخة</em>قيمة انتسخت</span><span><em class="ptag ref">عنوان</em>نفس مصفوفة الأصل</span><span><em>؟</em>ما لها قيمة للحين</span></div><div class="lb2"><div class="rl"><div class="cpanel"></div><div class="state"></div></div></div><div class="ctl"><div class="g"><button class="btn" data-m="reset">من البداية</button><button class="btn" data-m="prev" aria-label="الخطوة السابقة">${IC.prev} السابق</button></div><span class="cnt"></span><div class="g"><button class="btn pri" data-m="next" aria-label="الخطوة التالية">التالي ${IC.next}</button><button class="btn" data-m="end">للآخر</button></div></div></div>`;
+  const has = {};
+  L.steps.forEach(s => { if (s.gs.length) has.g = 1; s.fs.forEach((f, i) => { if (i) has[f.ck ? 'm' : 'f'] = 1; f.vs.forEach(v => { if (v.k === 'obj' || v.k === 'objarr') has.o = 1; if (v.p) has[v.k === 'ref' ? 'ref' : 'cp'] = 1; }); }); });
+  const leg = ['<span><i class="sw ex"></i>السطر اللي انتفذ للتو</span>', '<span><b class="nxm">▸</b>السطر الجاي</span>',
+    has.g ? '<span><i class="sw g"></i>الممر: المتغيرات العامة</span>' : '', '<span><i class="sw m"></i>غرفة main</span>',
+    has.f || has.m ? '<span><i class="sw f"></i>غرفة الدالة اللي انتنادت</span>' : '',
+    has.o ? '<span><i class="sw o"></i>object: صندوق كبير فيه صناديقه (attributes)</span>' : '',
+    has.m ? '<span><i class="sw on"></i>الـobject اللي الدالة شغالة عليه</span>' : '',
+    has.cp ? '<span><em class="ptag">نسخة</em>قيمة انتسخت</span>' : '', has.ref ? '<span><em class="ptag ref">عنوان</em>نفس مصفوفة الأصل</span>' : '',
+    '<span><em>؟</em>ما لها قيمة للحين</span>'].join('');
+  host.innerHTML = `<div class="lab rooms" tabindex="0"><div class="lh"><b>${esc(L.title)}</b><span>${esc(L.src)}</span></div><div class="leg">${leg}</div><div class="lb2"><div class="rl"><div class="cpanel"></div><div class="state"></div></div></div><div class="ctl"><div class="g"><button class="btn" data-m="reset">من البداية</button><button class="btn" data-m="prev" aria-label="الخطوة السابقة">${IC.prev} السابق</button></div><span class="cnt"></span><div class="g"><button class="btn pri" data-m="next" aria-label="الخطوة التالية">التالي ${IC.next}</button><button class="btn" data-m="end">للآخر</button></div></div></div>`;
   const box = $('.lab', host), cp = $('.cpanel', host), st = $('.state', host);
   cp.innerHTML = L.code.map((l, i) => `<div class="ln" data-n="${i + 1}"><span class="no">${i + 1}</span><span class="tx">${hl(l) || ' '}</span></div>`).join('');
   function keyMap(step) {
@@ -300,13 +327,19 @@ function roomsLab(id, host) {
     step.fs.forEach(f => f.vs.forEach(v => { m[f.inst + ':' + v.n] = v; }));
     return m;
   }
-  function varBox(v, key, prev, roomFn) {
+  function varBox(v, key, prev, act) {
     const p = prev[key];
-    const changed = p && JSON.stringify([p.v, p.it, p.to]) !== JSON.stringify([v.v, v.it, v.to]);
-    const isNew = !p;
+    const isObj = v.k === 'obj' || v.k === 'objarr';
+    const changed = p && !isObj && JSON.stringify([p.v, p.it, p.to]) !== JSON.stringify([v.v, v.it, v.to]);
     let tag = '';
     if (v.p) tag = v.k === 'ref' ? `<span class="ptag ref">عنوان</span>` : `<span class="ptag">نسخة</span>`;
     let val;
+    if (v.k === 'obj') {
+      return `<div class="var ovar ${act === v.n ? 'tgt' : ''}"><div class="vn">${esc(v.n)}${tag}<span class="ty">${esc(v.t)}</span></div>${objHTML(v, p && p.k === 'obj' ? p : null)}</div>`;
+    }
+    if (v.k === 'objarr') {
+      return `<div class="var ovar"><div class="vn">${esc(v.n)}<span class="ty">${esc(v.t)} [${v.it.length}]</span></div><div class="oarr">${v.it.map((o, i) => `<div class="oel ${act === v.n + '[' + i + ']' ? 'tgt' : ''}"><small>[${i}]</small>${objHTML(o, p && p.it ? p.it[i] : null)}</div>`).join('')}</div></div>`;
+    }
     if (v.k === 'array') {
       val = `<div class="arr">${v.it.map((x, i) => `<span class="${p && p.it && p.it[i] !== x ? 'chg' : ''}">${x == null ? '؟' : esc(x)}<small>${i}</small></span>`).join('')}</div>`;
     } else if (v.k === 'ref') {
@@ -322,10 +355,17 @@ function roomsLab(id, host) {
     if (ex) { const top = ex.offsetTop, h = cp.clientHeight; if (top < cp.scrollTop + 20 || top > cp.scrollTop + h - 40) cp.scrollTop = Math.max(0, top - h / 3); }
     let h = '';
     if (step.gs.length) h += `<div class="room g"><div class="rt">الممر: المتغيرات العامة</div><div class="vars">${step.gs.map(v => varBox(v, 'g:' + v.n, prev)).join('')}</div></div>`;
+    const topF = step.fs[step.fs.length - 1];
+    const act = topF.ck ? topF.on : null;
     step.fs.forEach((f, i) => {
       const cls = f.fn === 'main' ? 'm' : 'f';
       const cur = i === step.fs.length - 1 ? 'cur' : '';
-      h += `<div class="room ${cls} ${cur}"><div class="rt">${f.fn === 'main' ? 'غرفة' : 'غرفة الدالة'} <code dir="ltr">${esc(f.fn)}</code></div><div class="vars">${f.vs.length ? f.vs.map(v => varBox(v, f.inst + ':' + v.n, prev)).join('') : '<span class="mute small">(ما فيها متغيرات للحين)</span>'}</div></div>`;
+      const title = f.fn === 'main' ? 'غرفة <code dir="ltr">main</code>'
+        : f.ck === 'ctor' ? `غرفة الـconstructor <code dir="ltr">${esc(f.sg || f.sh + '()')}</code><span class="onx">يبني <code dir="ltr">${esc(f.on)}</code></span>`
+        : f.ck === 'member' ? `غرفة الدالة <code dir="ltr">${esc(f.sh)}()</code><span class="onx">شغالة على <code dir="ltr">${esc(f.on)}</code></span>`
+        : `غرفة الدالة <code dir="ltr">${esc(f.fn)}</code>`;
+      const empty = f.ck ? '(ما فيها متغيرات خاصة. الـattributes في صندوق الـobject)' : '(ما فيها متغيرات للحين)';
+      h += `<div class="room ${cls} ${cur}"><div class="rt">${title}</div><div class="vars">${f.vs.length ? f.vs.map(v => varBox(v, f.inst + ':' + v.n, prev, i === step.fs.length - 1 ? null : act)).join('') : `<span class="mute small">${empty}</span>`}</div></div>`;
     });
     const before = k ? L.steps[k - 1].out : '';
     const o = step.out || '';
@@ -409,6 +449,10 @@ function blockHTML(b, slots) {
   if (kind === 'trap') return `<div class="box trap md"><span class="lb">الفخ:</span>${md(b[1])}</div>`;
   if (kind === 'note') return `<div class="box note md"><span class="lb">تفصيلة:</span>${md(b[1])}</div>`;
   if (kind === 'xnote') return `<div class="box xnote md"><span class="lb">مو من الشرائح:</span>${md(b[1])}</div>`;
+  if (kind === 'uml') {
+    const ln = a => `<div>${a[0] === '-' || a[0] === '+' ? `<i class="${a[0] === '-' ? 'mi' : 'pl'}">${a[0]}</i>${esc(a.slice(1))}` : esc(a)}</div>`;
+    return `<div class="umlw"><div class="uml" dir="ltr"><div class="us un"><b>${esc(b[1])}</b><span dir="rtl">اسم الكلاس</span></div><div class="us"><div class="ul">${b[2].map(ln).join('')}</div><span dir="rtl">الـattributes</span></div><div class="us"><div class="ul">${b[3].map(ln).join('')}</div><span dir="rtl">الدوال</span></div></div></div>`;
+  }
   if (kind === 'anatomy') return `<div class="anat" dir="ltr"><div class="hd"><div class="ah">${b[1].map(([c, l]) => `<div class="ap"><code>${esc(c)}</code><span dir="rtl">${esc(l)}</span></div>`).join('')}</div><div class="abr" dir="rtl">الترويسة (header)</div></div><div class="ab"><code>{ ... }</code><span dir="rtl">${esc(b[2])} (body)</span></div><div class="ad" dir="rtl">الترويسة + الجسم = تعريف الدالة (definition)</div></div>`;
   if (kind === 'code') return (b[2] ? `<div class="cap">${esc(b[2])}</div>` : '') + codeBlock(b[1]) + (b[3] != null ? `<div class="outp">${esc(b[3])}</div>` : '');
   if (kind === 'table') return `<div class="scroll"><table class="t"><thead><tr>${b[1].map(h => `<th>${md(h)}</th>`).join('')}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(c => `<td class="md">${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -441,7 +485,7 @@ function viewIdea(id) {
 }
 function viewBank(name) {
   const ids = D.banks[name];
-  const intro = {sbank: 'أسئلة على درس النصوص كامل، فيها أسئلة من فاينل 422 محلولة من جديد، وأسئلة جديدة بنفس الأسلوب.', fbank: 'أسئلة على درس الدوال كامل: أسئلة فاينل 422 والميد القديم محلولة من جديد، وأسئلة جديدة.', mixed: 'أسئلة تجمع الدرسين، مثل نص ينرسل لدالة.', practice: 'الأسئلة اللي آخر مرة غلطت فيها. حلها مرة ثانية.'}[name];
+  const intro = {sbank: 'أسئلة على درس النصوص كامل، فيها أسئلة من فاينل 422 محلولة من جديد، وأسئلة جديدة بنفس الأسلوب.', fbank: 'أسئلة على درس الدوال كامل: أسئلة فاينل 422 والميد القديم محلولة من جديد، وأسئلة جديدة.', obank: 'أسئلة على درس الكلاسات كامل: أسئلة الفاينلات القديمة (411 و412 و422 و2018) محلولة من جديد، وأسئلة جديدة بنفس الأسلوب.', mixed: 'أسئلة تجمع الدروس، مثل نص ينرسل لدالة، أو كلاس فيه نص.', practice: 'الأسئلة اللي آخر مرة غلطت فيها. حلها مرة ثانية.'}[name];
   const filt = [['all', 'الكل'], ['mcq', 'اختيار'], ['trace', 'تتبع'], ['table', 'جدول'], ['write', 'كتابة']];
   main.innerHTML = `<div class="wrap"><h1>${PAGE[name]}</h1><p class="lead">${esc(intro)}</p><div class="chips" id="flt">${filt.map(([k, l], i) => `<button class="chip ${i ? '' : 'on'}" data-f="${k}">${l}</button>`).join('')}</div><div class="qs" id="qs"></div>${ids.length ? '' : '<p class="mute">ما فيه شي هنا للحين.</p>'}${pn(name)}</div>`;
   const qs = $('#qs');
@@ -457,19 +501,19 @@ function station(id, label, sub, kids) {
   let cls = '', dot = '';
   if (kids) { const d = kids.filter(done).length; cls = d === kids.length ? 'done' : d ? 'part' : ''; dot = `${d}/${kids.length}`; }
   else if (D.banks[id]) { const ids = D.banks[id]; const d = ids.filter(q => S.ans[q]).length; cls = d === ids.length ? 'done' : d ? 'part' : ''; dot = `${d}/${ids.length}`; }
-  else if (id === 'mock') { cls = S.mock.hist.length ? 'done' : ''; dot = S.mock.hist.length ? IC.ok : '20'; }
+  else if (id === 'mock') { cls = S.mock.hist.length ? 'done' : ''; dot = S.mock.hist.length ? IC.ok : String(D.banks.mock.length); }
   else if (id === 'pre') { const q = IDEA.pre.quick, d = q.filter(x => S.ans[x]).length; cls = d === q.length ? 'done' : d ? 'part' : ''; dot = d === q.length ? IC.ok : `${d}/${q.length}`; }
   else dot = '·';
   const chips = kids ? `<div class="chips">${kids.map(k => `<a class="chip ${done(k) ? 'on' : ''}" href="#${k}">${done(k) ? `<span class="ck">${IC.ok}</span>` : ''}<span class="md">${md(IDEA[k].title)}</span></a>`).join('')}</div>` : '';
   return `<div class="st ${cls}"><div class="dot">${dot}</div><div><div class="h"><a href="#${kids ? kids[0] : id}">${esc(label)}</a><span>${esc(sub)}</span></div>${chips}</div></div>`;
 }
 function viewHome() {
-  const str = D.ideas.filter(i => i.ch === 'str').map(i => i.id), fn = D.ideas.filter(i => i.ch === 'fn').map(i => i.id);
+  const str = D.ideas.filter(i => i.ch === 'str').map(i => i.id), fn = D.ideas.filter(i => i.ch === 'fn').map(i => i.id), oop = D.ideas.filter(i => i.ch === 'oop').map(i => i.id);
   const next = S.last && S.last !== 'home' ? S.last : null;
   const nextName = next ? (IDEA[next] ? md(IDEA[next].title) : esc(PAGE[next])) : md(IDEA.pre.title);
   const mins = ids => ids.reduce((a, k) => a + IDEA[k].min, 0);
   const m = Object.values(S.tags).reduce((a, b) => a + b, 0);
-  main.innerHTML = `<div class="wrap"><h1>مراجعة الفاينل: النصوص والدوال</h1><p class="lead">CSC115. شرح بسيط، ومختبرات تشوف فيها الكود يشتغل خطوة خطوة، وأسئلة اختيار وتتبع وكتابة. كل شي باللمس، وأسئلة الكتابة تحلها في ورقتك وتقارن بالحل.</p>
+  main.innerHTML = `<div class="wrap"><h1>مراجعة الفاينل: النصوص والدوال والكلاسات</h1><p class="lead">CSC115. شرح بسيط، ومختبرات تشوف فيها الكود يشتغل خطوة خطوة، وأسئلة اختيار وتتبع وكتابة. كل شي باللمس، وأسئلة الكتابة تحلها في ورقتك وتقارن بالحل.</p>
   <div class="hero"><div class="cont"><div><div class="t">${next ? 'كمّل من حيث وقفت' : 'ابدأ من هنا'}</div><div class="n">${nextName}</div></div><a href="#${next || 'pre'}">${next ? 'كمّل' : 'ابدأ'}</a></div></div>
   <h2>طريق المذاكرة</h2><div class="route">
   ${station('pre', 'قبل تبدأ', `${IDEA.pre.min} دقايق`)}
@@ -477,11 +521,13 @@ function viewHome() {
   ${station('sbank', 'تدريب النصوص', `${D.banks.sbank.length} سؤال`)}
   ${station('f', 'الدوال (Functions)', `${fn.length} أفكار · ${mins(fn)} دقيقة تقريبًا`, fn)}
   ${station('fbank', 'تدريب الدوال', `${D.banks.fbank.length} سؤال`)}
+  ${station('o', 'الكلاسات (OOP)', `${oop.length} أفكار · ${mins(oop)} دقيقة تقريبًا`, oop)}
+  ${station('obank', 'تدريب الكلاسات', `${D.banks.obank.length} سؤال`)}
   ${station('mixed', 'أسئلة مدموجة', `${D.banks.mixed.length} أسئلة`)}
-  ${station('mock', 'الاختبار التجريبي', '20 سؤال · 40 دقيقة')}
+  ${station('mock', 'الاختبار التجريبي', `${D.banks.mock.length} سؤال · ${MOCK_MIN} دقيقة`)}
   ${station('traps', 'ورقة الفخاخ', 'لليلة الاختبار')}
   </div>
-  <div class="tiles"><a class="tile" href="#mistakes"><b>أغلاطي${m ? ` (${m})` : ''}</b><span>كل غلطة باسمها، ووين ترجع لها</span></a><a class="tile" href="#ref"><b>المرجع</b><span>كل دوال النص والدوال الجاهزة في صفحة</span></a><a class="tile" href="#words"><b>القاموس</b><span>${D.glossary.length} كلمة بمعناها</span></a></div>
+  <div class="tiles"><a class="tile" href="#mistakes"><b>أغلاطي${m ? ` (${m})` : ''}</b><span>كل غلطة باسمها، ووين ترجع لها</span></a><a class="tile" href="#ref"><b>المرجع</b><span>دوال النص والدوال الجاهزة وقوالب الكلاس في صفحة</span></a><a class="tile" href="#words"><b>القاموس</b><span>${D.glossary.length} كلمة بمعناها</span></a></div>
   <div class="foot">كل جواب هنا محلول من جديد ومجرّب على مترجم C++ حقيقي، وما انأخذ من الإجابات المكتوبة في ملفات الاختبارات. <span class="sync" id="sync"></span></div></div>`;
   syncLabel();
 }
@@ -489,7 +535,7 @@ function viewTraps() {
   main.innerHTML = `<div class="wrap"><h1>ورقة الفخاخ</h1><p class="lead">كل فخ في سطر، ومعه مثال يكشفه. اقرأها ليلة الاختبار.</p><div class="tl">${D.traps.map(([id, t, ex]) => `<a href="#${id}"><div><div class="md">${md(t)}</div><div class="ex md">${md(ex)}</div></div><span class="tag md">${IDEA[id] ? md(IDEA[id].title) : ''}</span></a>`).join('')}</div>${pn('traps')}</div>`;
 }
 function viewRef() {
-  main.innerHTML = `<div class="wrap"><h1>المرجع</h1><p class="lead">اضغط أي سطر عشان تروح لشرحه.</p>${D.ref.map(([g, rows]) => `<h2>${esc(g)}</h2><div class="scroll"><table class="t"><thead><tr><th>الدالة</th><th>وش تسوي</th><th>مثال</th></tr></thead><tbody>${rows.map(([n, w, ex, id]) => `<tr><td class="md"><a href="#${id}">${md(n)}</a></td><td class="md">${md(w)}</td><td class="md">${md(ex)}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`;
+  main.innerHTML = `<div class="wrap"><h1>المرجع</h1><p class="lead">اضغط أي سطر عشان تروح لشرحه.</p>${D.ref.map(([g, rows]) => `<h2>${esc(g)}</h2><div class="scroll"><table class="t"><thead><tr><th>${g === 'الكلاسات' ? 'الشكل' : 'الدالة'}</th><th>وش تسوي</th><th>مثال</th></tr></thead><tbody>${rows.map(([n, w, ex, id]) => `<tr><td class="md"><a href="#${id}">${md(n)}</a></td><td class="md">${md(w)}</td><td class="md">${md(ex)}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`;
 }
 function viewWords() {
   main.innerHTML = `<div class="wrap"><h1>القاموس</h1><div class="scroll"><table class="t"><tbody>${D.glossary.map(([w, m]) => `<tr><td dir="ltr" style="text-align:left;white-space:nowrap"><code>${esc(w)}</code></td><td>${esc(m)}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -517,14 +563,14 @@ function confirmBox(text, yes, fn) {
 }
 
 /* ---------- mock exam ---------- */
-const MOCK_MIN = 40;
+const MOCK_MIN = 50;
 let tick = null;
 function viewMock() {
   clearInterval(tick);
   const M = S.mock;
   if (!M.cur) {
     const last = M.hist[M.hist.length - 1];
-    main.innerHTML = `<div class="wrap"><h1>الاختبار التجريبي</h1><p class="lead">20 سؤال جديد ما شفتها قبل: اختيارات وتتبع وكتابة، من الدرسين. عندك ${MOCK_MIN} دقيقة. ما يطلع لك التصحيح إلا بعد ما تسلّم.</p><p class="md">أسئلة الكتابة: اكتب حلك في ورقة، وبعد التسليم تقارنه بالحل وتصحح نفسك.</p>${last ? `<p class="mute">آخر مرة: ${last.score} من ${last.total}.</p>` : ''}<div class="act"><button class="btn pri" id="go">ابدأ الاختبار</button>${M.last ? '<button class="btn" id="rv">راجع آخر اختبار</button>' : ''}</div>${pn('mock')}</div>`;
+    main.innerHTML = `<div class="wrap"><h1>الاختبار التجريبي</h1><p class="lead">${D.banks.mock.length} سؤال جديد ما شفتها قبل: اختيارات وتتبع وكتابة، من الدروس الثلاثة. عندك ${MOCK_MIN} دقيقة. ما يطلع لك التصحيح إلا بعد ما تسلّم.</p><p class="md">أسئلة الكتابة: اكتب حلك في ورقة، وبعد التسليم تقارنه بالحل وتصحح نفسك.</p>${last ? `<p class="mute">آخر مرة: ${last.score} من ${last.total}.</p>` : ''}<div class="act"><button class="btn pri" id="go">ابدأ الاختبار</button>${M.last ? '<button class="btn" id="rv">راجع آخر اختبار</button>' : ''}</div>${pn('mock')}</div>`;
     $('#go').addEventListener('click', () => { M.cur = {qs: D.banks.mock.slice(), sel: {}, flag: {}, i: 0, end: Date.now() + MOCK_MIN * 60000}; save(); viewMock(); });
     if ($('#rv')) $('#rv').addEventListener('click', () => results(M.last));
     return;
@@ -580,7 +626,7 @@ function results(last) {
   const score = Object.values(R).reduce((a, r) => a + r.pts, 0);
   const pend = qs.filter(q => R[q].self && R[q].ok == null).length;
   const grp = (f) => { const ids = qs.filter(f); return [ids.reduce((a, q) => a + R[q].pts, 0), ids.length]; };
-  const bars = [['النصوص', grp(q => IDEA[D.q[q].idea].ch === 'str')], ['الدوال', grp(q => IDEA[D.q[q].idea].ch === 'fn')], ['اختيار', grp(q => D.q[q].kind === 'mcq')], ['تتبع', grp(q => D.q[q].kind === 'trace' || D.q[q].kind === 'table')], ['كتابة', grp(q => D.q[q].kind === 'write' || D.q[q].kind === 'fill')]];
+  const bars = [['النصوص', grp(q => IDEA[D.q[q].idea].ch === 'str')], ['الدوال', grp(q => IDEA[D.q[q].idea].ch === 'fn')], ['الكلاسات', grp(q => IDEA[D.q[q].idea].ch === 'oop')], ['اختيار', grp(q => D.q[q].kind === 'mcq')], ['تتبع', grp(q => D.q[q].kind === 'trace' || D.q[q].kind === 'table')], ['كتابة', grp(q => D.q[q].kind === 'write' || D.q[q].kind === 'fill')]];
   const tags = {}; Object.values(R).forEach(r => { if (r.tag) tags[r.tag] = (tags[r.tag] || 0) + 1; });
   const top = Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 3);
   main.innerHTML = `<div class="wrap"><h1>نتيجة الاختبار التجريبي</h1><div class="score"><b>${Math.round(score * 10) / 10}</b><span class="lead">من ${qs.length}${pend ? ` · باقي ${pend} أسئلة كتابة تصححها بنفسك تحت` : ''}</span></div>
@@ -605,7 +651,7 @@ function render() {
   const r = route();
   clearInterval(tick);
   if (IDEA[r]) viewIdea(r);
-  else if (r === 'sbank' || r === 'fbank' || r === 'mixed') viewBank(r);
+  else if (r === 'sbank' || r === 'fbank' || r === 'obank' || r === 'mixed') viewBank(r);
   else if (r === 'practice') { D.banks.practice = ALLQ.filter(q => S.ans[q] && !S.ans[q].l); viewBank('practice'); }
   else if (r === 'mock') viewMock();
   else if (r === 'traps') viewTraps();

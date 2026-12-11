@@ -12,17 +12,21 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, HERE)
 
 import qlib  # noqa: E402
-import q_strings, q_functions, q_mixed  # noqa: E402,F401
+import q_strings, q_functions, q_mixed, q_oop  # noqa: E402,F401
 import lessons  # noqa: E402
 from trace import trace  # noqa: E402
 
-TABLE_TAGS = {'f9_q1': 'scope', 'f10_q1': 'global_hidden', 'f10_q1v': 'global_hidden', 'fb17': 'global_hidden', 'm14': 'same_name', 'sb12': 'replace_ins'}
+TABLE_TAGS = {'o2_q1': 'oop_private', 'f9_q1': 'scope', 'f10_q1': 'global_hidden', 'f10_q1v': 'global_hidden', 'fb17': 'global_hidden', 'm14': 'same_name', 'sb12': 'replace_ins'}
 
 
 def fmtv(v):
     if v is None:
         return '؟'
     k = v.get('k')
+    if k == 'obj':
+        return '{' + '، '.join('%s = %s' % (f['name'], fmtv(f)) for f in v['fields']) + '}'
+    if k == 'objarr':
+        return '[' + '، '.join(fmtv(x) for x in v['items']) + ']'
     if k == 'array':
         return '{' + ', '.join('؟' if x is None else x for x in v['items']) + '}'
     if k == 'ref':
@@ -54,39 +58,135 @@ def block_range(lines, i):
     return (i + 1, len(lines))
 
 
-def say(prev, cur, lab, lines, ex, last):
+def frame_info(f):
+    """(kind, short name, object it works on, class) for a frame."""
+    parts = f['fn'].split('::')
+    this = next((v for v in f['vars'] if v['name'] == 'this'), None)
+    on = (this.get('to') or '').split('.', 1)[-1] if this else None
+    if len(parts) >= 2:
+        return ('ctor' if parts[-1] == parts[-2] else 'member'), parts[-1], on, parts[-2]
+    return ('main' if f['fn'] == 'main' else 'fn'), f['fn'], None, None
+
+
+def sig(cls, f):
+    ps = [v for v in f['vars'] if v['param'] and v['name'] != 'this']
+    return '%s(%s)' % (cls, ', '.join('%s %s' % (v.get('ty', ''), v['name']) for v in ps))
+
+
+def obj_changes(name, p, v, inside):
+    out = []
+    pf = {x['name']: x for x in p.get('fields', [])}
+    for fl in v.get('fields', []):
+        q = pf.get(fl['name'])
+        if q is None or fmtv(q) == fmtv(fl):
+            continue
+        if inside:
+            out.append('`%s` صارت %s (يعني `%s.%s`)' % (fl['name'], fmtv(fl), name, fl['name']))
+        else:
+            out.append('`%s.%s` صارت %s' % (name, fl['name'], fmtv(fl)))
+    return out
+
+
+def say(prev, cur, lab, lines, ex, last, state=None):
+    state = {} if state is None else state
     parts = []
+    pnames = {(f['inst'], v['name']) for f in prev['frames'] for v in f['vars']}
+    cinst = {f['inst'] for f in cur['frames']}
+    closed = {f['fn']: f for f in prev['frames'] if f['inst'] not in cinst}
     for r in cur.get('ret', []):
-        if r['value'] is None:
+        kind, short, on, cls = frame_info(closed.get(r['fn'], {'fn': r['fn'], 'vars': []}))
+        if kind == 'ctor':
+            parts.append('خلص الـconstructor، و`%s` جاهز بقيمه.' % on if on else 'خلص الـconstructor.')
+        elif kind == 'member':
+            call = '`%s.%s()`' % (on, short) if on else '`%s`' % short
+            if r['value'] is None:
+                parts.append('%s خلصت وانقفلت غرفتها.' % call)
+            else:
+                parts.append('%s رجّعت %s وانقفلت غرفتها.' % (call, fmtv(r['value'])))
+        elif r['value'] is None:
             parts.append('`%s` خلصت وانقفلت غرفتها.' % r['fn'])
         else:
             parts.append('`%s` رجّعت %s وانقفلت غرفتها.' % (r['fn'], fmtv(r['value'])))
     pinst = {f['inst'] for f in prev['frames']}
-    for f in cur['frames']:
+    building = set()
+    for idx, f in enumerate(cur['frames']):
         if f['inst'] in pinst:
             continue
+        kind, short, on, cls = frame_info(f)
+        caller = frame_info(cur['frames'][idx - 1]) if idx else ('main', 'main', None, None)
         ps = []
         for v in f['vars']:
-            if not v['param']:
+            if not v['param'] or v['name'] == 'this':
                 continue
             if v['k'] == 'ref':
                 ps.append('`%s` تاخذ عنوان `%s` (نفس الصناديق، مو نسخة)' % (v['name'], (v.get('to') or '').split('.')[-1]))
+            elif v['k'] == 'obj':
+                ps.append('`%s` تاخذ نسخة من الـobject كامل' % v['name'])
             else:
                 ps.append('`%s` تاخذ نسخة: %s' % (v['name'], fmtv(v)))
-        parts.append('نادينا `%s`، فانفتحت غرفتها' % f['fn'] + (('، و' + '، و'.join(ps) + '.') if ps else '.'))
+        tail = (('، و' + '، و'.join(ps) + '.') if ps else '.')
+        if kind == 'ctor':
+            building.add(on)
+            arr = on.split('[')[0] if on and '[' in on else None
+            if arr and (cur['frames'][idx - 1]['inst'], arr) not in pnames:
+                n = next((len(v['items']) for v in cur['frames'][idx - 1]['vars'] if v['name'] == arr), 0)
+                parts.append('انحجزت مصفوفة `%s` فيها %d objects من نوع `%s`، والـdefault constructor `%s()` يشتغل لحاله على كل واحد بالدور. الحين على `%s`.' % (arr, n, cls, cls, on))
+            elif ps:
+                parts.append('انخلق `%s`، فاشتغل لحاله الـconstructor اللي باراميتراته تناسب القيم: `%s`' % (on, sig(cls, f)) + tail)
+            elif arr:
+                parts.append('الـdefault constructor `%s()` الحين على `%s`.' % (cls, on))
+            else:
+                parts.append('انخلق `%s`، فاشتغل لحاله الـconstructor `%s()` بدون ما أحد يناديه.' % (on, cls))
+        elif kind == 'member':
+            if caller[0] in ('member', 'ctor') and caller[2] == on:
+                parts.append('`%s()` انتنادت من داخل دالة ثانية بدون نقطة، فتشتغل على نفس الـobject: `%s`' % (short, on) + tail)
+            elif not state.get('member_said'):
+                state['member_said'] = True
+                parts.append('نادينا `%s.%s()`، فانفتحت غرفة `%s` وهي شغالة على `%s`: أي attribute ينذكر داخلها يقصد صندوق `%s`' % (on, short, short, on, on) + tail)
+            else:
+                parts.append('نادينا `%s.%s()`، فانفتحت غرفة `%s` على `%s`' % (on, short, short, on) + tail)
+        else:
+            parts.append('نادينا `%s`، فانفتحت غرفتها' % f['fn'] + tail)
     gnames = {g['name']: g for g in cur['globals']}
     top = cur['frames'][-1]
-    refs = {v.get('to'): v['name'] for v in top['vars'] if v['k'] == 'ref'}
+    tkind, _, ton, _ = frame_info(top)
+    refs = {v.get('to'): v['name'] for v in top['vars'] if v['k'] == 'ref' and v['name'] != 'this'}
     pv = {(f['inst'], v['name']): v for f in prev['frames'] for v in f['vars']}
     changes = []
+    born = []
+    text_ex = lines[ex - 1].strip() if ex else ''
     for f in cur['frames']:
         if f['inst'] not in pinst:
             continue
         for v in f['vars']:
             p = pv.get((f['inst'], v['name']))
+            if v['name'] == 'this':
+                continue
             if p is None:
-                if not v['param']:
+                if v['param']:
+                    continue
+                if v['k'] == 'obj':
+                    if v['name'] not in building:
+                        born.append(v)
+                elif v['k'] == 'objarr':
+                    if not any(b and b.startswith(v['name'] + '[') for b in building):
+                        changes.append('انحجزت مصفوفة `%s` فيها %d objects من نوع `%s`' % (v['name'], len(v['items']), v['t']))
+                else:
                     changes.append('انعرّف `%s`' % v['name'] + (' = ' + fmtv(v) if fmtv(v) != '؟' else ' بدون قيمة'))
+                continue
+            if v['k'] == 'obj' and p['k'] == 'obj':
+                inside = tkind in ('ctor', 'member') and ton == v['name'] and f is not top
+                ch = obj_changes(v['name'], p, v, inside)
+                m = re.match(r'^(\w+)\s*=\s*(\w+)\s*;', text_ex)
+                if ch and m and m.group(1) == v['name'] and f is top:
+                    changes.append('`%s = %s` نسخ كل صناديق `%s` في `%s`، وكل واحد باقي object مستقل' % (m.group(1), m.group(2), m.group(2), m.group(1)))
+                changes.extend(ch)
+                continue
+            if v['k'] == 'objarr' and p['k'] == 'objarr':
+                for i, (a, b) in enumerate(zip(p['items'], v['items'])):
+                    nm = '%s[%d]' % (v['name'], i)
+                    inside = tkind in ('ctor', 'member') and ton == nm and f is not top
+                    changes.extend(obj_changes(nm, a, b, inside))
                 continue
             if v['k'] == 'array' and p['k'] == 'array':
                 via = refs.get('%s.%s' % (f['fn'], v['name']))
@@ -101,6 +201,13 @@ def say(prev, cur, lab, lines, ex, last):
                     else:
                         txt += ' (المحلية حقت main)'
                 changes.append(txt)
+    if born:
+        names = ' و'.join('`%s`' % v['name'] for v in born)
+        fields = '، '.join('`%s` = %s' % (x['name'], fmtv(x)) for x in born[0]['fields']) or 'ولا attribute'
+        msg = ('انخلق %s (objects من نوع `%s`)، وكل واحد له صناديقه الخاصة: %s' if len(born) > 1 else 'انخلق %s (object من نوع `%s`) وفيه: %s') % (names, born[0]['t'], fields)
+        if any(x.get('v') is None and x['k'] not in ('array', 'obj', 'objarr') for x in born[0]['fields']):
+            msg += '. و؟ يعني قيمة عشوائية: ما فيه constructor يعطيها قيمة بداية'
+        changes.insert(0, msg)
     pg = {g['name']: g for g in prev['globals']}
     for g in cur['globals']:
         p = pg.get(g['name'])
@@ -133,15 +240,33 @@ def say(prev, cur, lab, lines, ex, last):
 
 
 def compact_var(v):
-    o = {'n': v['name'], 'k': v['k']}
+    o = {'n': v.get('name'), 'k': v['k']}
     if v.get('param'):
         o['p'] = 1
-    if v['k'] == 'array':
+    if v['k'] == 'obj':
+        o['t'] = v['t']
+        o['f'] = [compact_var(x) for x in v['fields']]
+    elif v['k'] == 'objarr':
+        o['t'] = v['t']
+        o['it'] = [{'f': [compact_var(x) for x in it['fields']]} for it in v['items']]
+    elif v['k'] == 'array':
         o['it'] = v['items']
     elif v['k'] == 'ref':
         o['to'] = v.get('to')
     else:
         o['v'] = v.get('v')
+    return o
+
+
+def compact_frame(f):
+    kind, short, on, cls = frame_info(f)
+    o = {'fn': f['fn'], 'inst': f['inst'], 'vs': [compact_var(v) for v in f['vars'] if v['name'] != 'this']}
+    if kind in ('ctor', 'member'):
+        o['ck'] = kind
+        o['sh'] = short
+        o['on'] = on
+        if kind == 'ctor':
+            o['sg'] = sig(cls, f)
     return o
 
 
@@ -156,15 +281,16 @@ def build_lab(lid, meta):
     lines = open(src, encoding='utf-8').read().rstrip('\n').split('\n')
     raw = data['steps']
     steps = []
+    state = {}
     for k, cur in enumerate(raw):
         prev = raw[k - 1] if k else None
         ex = prev['line'] if prev else 0
         steps.append({
             'x': ex, 'nx': cur['line'],
-            'fs': [{'fn': f['fn'], 'inst': f['inst'], 'vs': [compact_var(v) for v in f['vars']]} for f in cur['frames']],
+            'fs': [compact_frame(f) for f in cur['frames']],
             'gs': [compact_var(g) for g in cur['globals']],
             'out': cur['out'],
-            'say': 'البرنامج يبدأ من `main`.' if not prev else say(prev, cur, meta, lines, ex, k == len(raw) - 1),
+            'say': 'البرنامج يبدأ من `main`.' if not prev else say(prev, cur, meta, lines, ex, k == len(raw) - 1, state),
         })
     return {'title': meta['title'], 'src': meta['src'], 'code': lines, 'steps': steps}
 

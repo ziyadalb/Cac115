@@ -21,12 +21,12 @@ const sizes = [['ipad-land', 1180, 820], ['ipad-port', 820, 1180], ['split', 400
       const page = await ctx.newPage();
       page.on('pageerror', e => errors.push(name + ': ' + e.message));
       page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_/.test(m.text())) errors.push(name + ' console: ' + m.text()); });
-      for (const r of ['home', 'pre', 's1', 's5', 's6', 'f2', 'f3', 'f7', 'f10', 'sbank', 'fbank', 'mixed', 'mock', 'traps', 'ref', 'words', 'mistakes']) {
+      for (const r of ['home', 'pre', 's1', 's5', 's6', 'f2', 'f3', 'f7', 'f10', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'o8', 'sbank', 'fbank', 'obank', 'mixed', 'mock', 'traps', 'ref', 'words', 'mistakes']) {
         await page.goto(URL + '#' + r);
         await page.waitForTimeout(120);
         const ov = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         if (ov > 0) overflow.push(name + '/' + scheme + ' #' + r + ' +' + ov + 'px');
-        if (SHOTS && scheme === 'light' && ['home', 's5', 'f10', 'f2', 'fbank'].includes(r)) {
+        if (SHOTS && scheme === 'light' && ['home', 's5', 'f10', 'o1', 'o5', 'o8', 'obank'].includes(r)) {
           await page.screenshot({ path: path.join(OUT, name + '-' + r + '.png') });
         }
       }
@@ -44,7 +44,7 @@ const sizes = [['ipad-land', 1180, 820], ['ipad-port', 820, 1180], ['split', 400
   page.on('pageerror', e => errors.push('click: ' + e.message));
   await page.goto(URL + '#home');
   const D = await page.evaluate(() => JSON.parse(document.getElementById('data').textContent));
-  const routes = [...D.ideas.map(i => i.id), 'sbank', 'fbank', 'mixed'];
+  const routes = [...D.ideas.map(i => i.id), 'sbank', 'fbank', 'obank', 'mixed'];
   let answered = 0;
   const bad = [];
   for (const r of routes) {

@@ -129,6 +129,38 @@ LABS = {
                    'notes': {6: 'menu ما ترجع شي: تطبع وبس، وبعدها نرجع لـmain.'}},
     'q36_variant': {'title': 'نفس فخ سؤال 36 بأرقام ثانية', 'src': 'سؤال جديد',
                    'notes': {}},
+    # ── الكلاسات ──
+    'oop_course': {'title': 'objectين من نفس الكلاس', 'src': 'الكلاسات ش30',
+                   'notes': {10: 'الكلاس ما ينحجز له شي. اللي ينحجز هو الـobjects: كل واحد بصناديقه.',
+                             11: 'النقطة توصلك لصندوق داخل object معيّن: `course1.courseName`.'}},
+    'oop_display': {'title': 'نفس الدالة، object مختلف', 'src': 'الكلاسات ش33 و34',
+                   'notes': {11: 'داخل display نكتب `courseName` بدون نقطة، ويقصد صندوق الـobject اللي انتنادت عليه.'}},
+    'oop_getset': {'title': 'getter و setter', 'src': 'الكلاسات ش49 و50',
+                   'notes': {27: 'الـattributes هنا private: main ما تقدر تكتب `course1.hours = 3`. تمر عن طريق الدوال العامة.',
+                             21: 'الـsetter ياخذ القيمة من برا ويحطها في الصندوق الخاص.',
+                             15: 'الـgetter يرجّع نسخة من القيمة وما يغيّر شي.'}},
+    'oop_ctor':   {'title': 'الـconstructor يشتغل لحاله', 'src': 'الكلاسات ش59 و60',
+                   'notes': {26: 'القيم ("CSC115", 3): نص ثم رقم، تطابق `Course(string n, int h)`، فهو اللي يشتغل.'}},
+    'oop_copy':   {'title': '`myClock = yourClock` تنسخ', 'src': 'الكلاسات ش89 بتعديل',
+                   'notes': {29: 'بعد النسخ كل واحد صندوق مستقل: اللي يصير لواحد ما يوصل الثاني.'}},
+    'oop_array':  {'title': 'مصفوفة objects', 'src': 'الكلاسات ش70 لين 72',
+                   'notes': {31: 'الرقم بين الأقواس يختار الـobject، والنقطة بعده تنادي دالته: `empArray[i].printInfo()`.'}},
+    'oop_account': {'title': 'كلاس Account كامل', 'src': 'الكلاسات ش61 لين 63',
+                   'notes': {42: 'بدون قيم، فاشتغل الـdefault constructor.',
+                             43: 'قيمتين (رقم ورقم)، فاشتغل الـconstructor اللي ياخذ باراميترين.'}},
+    'oop_clock':  {'title': 'Clock: دالة تنادي دالة', 'src': 'الكلاسات ش81 لين 83',
+                   'notes': {}},
+    'oop_rect411': {'title': 'Rectangle خطوة خطوة', 'src': 'فاينل 411',
+                   'notes': {25: '`Rectangle rect,rect1;` تسوي objectين، فالـconstructor بيشتغل مرتين: مرة لـrect ومرة لـrect1.',
+                             28: 'rect1 ما أحد غيّره بعد الـconstructor: width = 1 و height = 2.'}},
+    'oop_alpha412': {'title': 'Alpha خطوة خطوة', 'src': 'فاينل 412',
+                   'notes': {23: 'بدون قيم، فاشتغل `Alpha()`.',
+                             24: 'قيمتين، فاشتغل `Alpha(int, int)` و a = 1، b = 2.'}},
+    'oop_test422': {'title': 'Test: أي constructor يشتغل؟', 'src': 'فاينل 422',
+                   'notes': {21: '`Test t1;` بدون قيم، فاشتغل `Test()`.',
+                             22: "'A' حرف و 6 رقم: الترتيب (char, int) يطابق `Test(char x, int y)` بس."}},
+    'oop_car422': {'title': 'Car: نسخ object ثم تعديله', 'src': 'فاينل 422',
+                   'notes': {23: 'setColor تغيّر c2 بس. c1 باقي Black.'}},
 }
 
 STR_PRESETS = ['Welcome', 'CSC115', 'programming', 'HappyDay', 'fun day', 'ABCBC', 'Hello there', 'TimJohn']
@@ -578,3 +610,11 @@ REFERENCE = [
    ('`tolower(c)` و `toupper(c)`', 'ترجع رقم الحرف الجديد', '`toupper(\'a\')` → 65', 'f3'),
  ]),
 ]
+
+# ───────────────────────────── الكلاسات (OOP) ─────────────────────────────
+from lessons_oop import TAGS_OOP, GLOSSARY_OOP, IDEAS_OOP, TRAPS_OOP, REFERENCE_OOP  # noqa: E402
+TAGS.update(TAGS_OOP)
+GLOSSARY += GLOSSARY_OOP
+IDEAS += IDEAS_OOP
+TRAPS += TRAPS_OOP
+REFERENCE.append(REFERENCE_OOP)
