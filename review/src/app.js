@@ -15,7 +15,7 @@ const CH = {pre: 'قبل تبدأ', str: 'النصوص', fn: 'الدوال', oop
 const IDEA = Object.fromEntries(D.ideas.map(i => [i.id, i]));
 const SEQ = ['pre', ...D.ideas.filter(i => i.ch === 'str').map(i => i.id), 'sbank', ...D.ideas.filter(i => i.ch === 'fn').map(i => i.id), 'fbank', ...D.ideas.filter(i => i.ch === 'oop').map(i => i.id), 'obank', 'mixed', 'mock', 'traps'];
 const PAGE = {sbank: 'تدريب النصوص', fbank: 'تدريب الدوال', obank: 'تدريب الكلاسات', mixed: 'أسئلة مدموجة', mock: 'الاختبار التجريبي', traps: 'ورقة الفخاخ', ref: 'المرجع', words: 'القاموس', mistakes: 'أغلاطي', practice: 'أعد اللي غلطت فيه', home: 'الرئيسية'};
-const ALLQ = [...new Set([...D.ideas.flatMap(i => i.quick), ...D.banks.sbank, ...D.banks.fbank, ...D.banks.obank, ...D.banks.mixed])];
+const ALLQ = [...new Set([...D.ideas.flatMap(i => [...(i.inq || []), ...i.quick]), ...D.banks.sbank, ...D.banks.fbank, ...D.banks.obank, ...D.banks.mixed])];
 
 /* ---------- state ---------- */
 const KEY = 'csc115-review-v1';
@@ -35,7 +35,7 @@ function record(qid, ok, tag) {
   if (!ok && tag) S.tags[tag] = (S.tags[tag] || 0) + 1;
   save(); topbar();
 }
-const done = id => IDEA[id] && IDEA[id].quick.every(q => S.ans[q]);
+const done = id => IDEA[id] && [...(IDEA[id].inq || []), ...IDEA[id].quick].every(q => S.ans[q]);
 
 /* ---------- code highlight ---------- */
 const KW = new Set('if else for while do switch case break default return continue using namespace const static_cast true false class public private protected struct this'.split(' '));
@@ -456,6 +456,7 @@ function blockHTML(b, slots) {
   if (kind === 'anatomy') return `<div class="anat" dir="ltr"><div class="hd"><div class="ah">${b[1].map(([c, l]) => `<div class="ap"><code>${esc(c)}</code><span dir="rtl">${esc(l)}</span></div>`).join('')}</div><div class="abr" dir="rtl">الترويسة (header)</div></div><div class="ab"><code>{ ... }</code><span dir="rtl">${esc(b[2])} (body)</span></div><div class="ad" dir="rtl">الترويسة + الجسم = تعريف الدالة (definition)</div></div>`;
   if (kind === 'code') return (b[2] ? `<div class="cap">${esc(b[2])}</div>` : '') + codeBlock(b[1]) + (b[3] != null ? `<div class="outp">${esc(b[3])}</div>` : '');
   if (kind === 'table') return `<div class="scroll"><table class="t"><thead><tr>${b[1].map(h => `<th>${md(h)}</th>`).join('')}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(c => `<td class="md">${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  if (kind === 'q') return `<div class="inq" data-q="${b[1]}"></div>`;
   if (kind === 'lab') { const id = 'slot' + slots.length; slots.push([id, b[1], b[2]]); return `<div id="${id}"></div>`; }
   return '';
 }
@@ -476,12 +477,20 @@ function viewIdea(id) {
   const list = D.ideas.filter(x => x.ch === I.ch);
   const pos = list.indexOf(I) + 1;
   const slots = [];
-  let h = `<div class="wrap"><div class="kicker"><span class="tag">${CH[I.ch]}</span>${I.ch === 'pre' ? '' : `<span>الفكرة ${pos} من ${list.length}</span>`}<span>${I.min} دقايق</span></div><h1>${md(I.title)}</h1><div class="short md">${md(I.short)}</div>`;
+  let h = `<div class="wrap"><div class="kicker"><span class="tag">${CH[I.ch]}</span>${I.ch === 'pre' ? '' : `<span>الفكرة ${pos} من ${list.length}</span>`}<span>${I.min} ${I.min > 10 ? 'دقيقة' : 'دقايق'}</span></div><h1>${md(I.title)}</h1><div class="short md">${md(I.short)}</div>`;
   h += I.blocks.map(b => blockHTML(b, slots)).join('');
-  h += `<h2>جرّب</h2><div class="qs" id="qs"></div>${pn(id)}</div>`;
+  const inl = (I.inq || []).length;
+  h += I.quick.length ? `<h2>${inl ? 'راجع نفسك' : 'جرّب'}</h2><div class="qs" id="qs"></div>` : '';
+  h += `${pn(id)}</div>`;
   main.innerHTML = h;
   mountSlots(slots);
-  const qs = $('#qs'); I.quick.forEach((q, i) => card(q, i + 1, qs));
+  let n = 0;
+  $$('.inq', main).forEach(box => {
+    const qid = box.dataset.q, k = D.q[qid].kind;
+    box.innerHTML = `<div class="inl">${k === 'write' || k === 'fill' ? 'دورك: اكتبه في ورقتك، بعدين قارن بالحل' : 'دورك: سؤال على اللي قريته'}</div>`;
+    card(qid, ++n, box);
+  });
+  const qs = $('#qs'); if (qs) I.quick.forEach((q, i) => card(q, n + i + 1, qs));
 }
 function viewBank(name) {
   const ids = D.banks[name];

@@ -303,6 +303,14 @@ def strip_q(q):
 
 
 def main():
+    # questions placed inside an idea's explanation
+    for idea in lessons.IDEAS:
+        idea['inq'] = [b[1] for b in idea['blocks'] if b[0] == 'q']
+        for qid in idea['inq']:
+            if qid not in qlib.QUESTIONS:
+                raise SystemExit('missing inline question %s in %s' % (qid, idea['id']))
+            if qid in idea['quick']:
+                raise SystemExit('question %s is both inline and at the end of %s' % (qid, idea['id']))
     data = {
         'ideas': lessons.IDEAS,
         'q': {qid: strip_q(qlib.QUESTIONS[qid]) for qid in qlib.ORDER},

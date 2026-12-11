@@ -93,6 +93,9 @@ h3{font-size:19px;margin:26px 0 6px}
 .expl{background:var(--panel);border:1px solid var(--line);margin-top:10px}
 .expl .lb{color:var(--brand)}
 .mth{direction:ltr;unicode-bidi:isolate}
+.inq{margin:22px 0}
+.inl{font-size:14px;font-weight:700;color:var(--brand);margin:0 4px 8px;display:flex;align-items:center;gap:8px}
+.inl::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--brand)}
 .xnote{background:var(--glob-bg);border:1px dashed color-mix(in srgb,var(--glob) 55%,transparent);font-size:15px}
 .xnote .lb{color:var(--glob)}
 .anat{margin:16px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow-x:auto;text-align:left}

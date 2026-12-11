@@ -160,6 +160,12 @@ def check_q(q):
         if fails != [q['ans']]:
             return 'failing options %s, declared %s' % (fails, q['ans'])
         return None
+    if t == 'run_with':
+        for f in [q['model']] + q.get('variants', []):
+            out = run_src(program(chk['template'].replace('@@', f)), chk.get('stdin', ''))
+            if norm(out) != norm(chk['out']):
+                return 'form %r gave %r, want %r' % (f[:40], out, chk['out'])
+        return None
     if t == 'compile_set':
         for src, want in chk['cases']:
             ok, _, err = compile_src(program(src), syntax_only=True)
@@ -253,7 +259,7 @@ def main():
     # every question is reachable from an idea or a bank, and every reference exists
     used = set()
     for idea in lessons.IDEAS:
-        for qid in idea['quick']:
+        for qid in idea['quick'] + [b[1] for b in idea['blocks'] if b[0] == 'q']:
             if qid not in qlib.QUESTIONS:
                 print('MISSING quick question', qid)
             used.add(qid)
