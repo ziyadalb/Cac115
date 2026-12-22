@@ -331,7 +331,8 @@ write('fb14', 'f4', 2, 'اكتب برنامج فيه دالتين: وحدة تط
       ['فيه prototype للدالتين قبل main', 'add نوعها void وتطبع المجموع داخلها', 'max ترجع الأكبر بـ return، وينطبع في main', '`add(a, b);` في سطر لحاله، مو داخل cout'],
       ['void_use', 'proto', 'return_ends'],
       {'t': 'run', 'stdin': '10\n-15\n', 'out': 'Enter first number:Enter second number : The sum of 10 and -15 is :-5\nThe largest number is: 10'},
-      src='ميد 2 (2019)')
+      src='ميد 2 (2019)',
+      explain='الدالتين مختلفتين. `add` تطبع بنفسها، فنوعها `void` وتناديها في سطر لحالها. و `max` ترجّع الأكبر، فنوعها `int` وتناديها داخل `cout`.')
 
 table('fb17', 'f10', 3, 'قيمة `total` **العامة** بعد كل سطر:',
       ' 1 #include <iostream>\n 2 using namespace std;\n 3 int total = 10;\n 4 void add(int total) {\n 5   total = total + 5;\n 6 }\n 7 void addGlobal(int n) {\n 8   total = total + n;\n 9 }\n10 int main() {\n11   add(total);\n12   addGlobal(3);\n13   int total = 1;\n14   addGlobal(total);\n15   total++;\n16 }',

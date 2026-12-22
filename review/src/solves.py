@@ -1,0 +1,143 @@
+# -*- coding: utf-8 -*-
+"""Worked examples «من السؤال للكود»: an exam question turned into a program one phrase at a time.
+
+SOLVES[id] = {
+  'title', 'src',
+  'ask':   the question, in English like the exam,
+  'steps': [(phrases, say)]  phrases: the words of the question this step answers ([] for none),
+  'code':  [(from, line) or (from, line, until)]  the line is on the screen from that step on (steps count from 1),
+           or only up to the step before `until`,
+  'runs':  sample runs; [[...]] is what the user types,
+}
+tools/verify.py checks that every phrase is in the question, that the last step's program compiles, and that it
+prints exactly the sample runs.
+"""
+
+SOLVES = {
+'sv_prices': {
+ 'title': 'متوسط الأسعار',
+ 'src': 'مثال محلول',
+ 'ask': 'Write a C++ program that reads the prices of items until the user enters 0, then prints the average price. '
+        'If no price is entered, print "No items".',
+ 'steps': [
+  ([], 'اقرا السؤال كامل أول. وهالأسطر ثابتة في كل برنامج.'),
+  (['reads the prices of items'], 'السعر فيه كسور، فهو `float`. نعرّفه ونقرا أول سعر.'),
+  (['until the user enters 0'], 'ما نعرف كم سعر، فهو `while`. والشرط يقول متى **نكمل**: ما دام السعر مو 0.'),
+  ([], 'داخل اللوب نقرا السعر الجاي، ويكون آخر شي. بدونه اللوب ما يوقف.'),
+  (['the average price'], 'المتوسط هو المجموع على العدد. فنحتاج اثنين يبدون من 0 ويزيدون كل لفة: `sum` (نوعه `float` عشان الكسر) و `count`.'),
+  (['then prints'], 'الطباعة بعد اللوب، لأن المجموع ما يكمل إلا بعده.'),
+  (['If no price is entered, print "No items"'], 'لو كتب 0 من البداية، `count` تبقى 0، والقسمة على 0 غلط. فنفحصها أول.'),
+  ([], 'جرّبه على أرقام سهلة قبل تسلّم: مرة بأسعار، ومرة بـ0 من البداية.'),
+ ],
+ 'code': [
+  (1, '#include <iostream>'),
+  (1, 'using namespace std;'),
+  (1, 'int main() {'),
+  (2, '    float price;'),
+  (5, '    float sum = 0;'),
+  (5, '    int count = 0;'),
+  (2, '    cout << "Enter price: ";'),
+  (2, '    cin >> price;'),
+  (3, '    while (price != 0) {'),
+  (5, '        sum = sum + price;'),
+  (5, '        count++;'),
+  (4, '        cout << "Enter price: ";'),
+  (4, '        cin >> price;'),
+  (3, '    }'),
+  (6, '    cout << "Average: " << sum / count;', 7),
+  (7, '    if (count == 0)'),
+  (7, '        cout << "No items";'),
+  (7, '    else'),
+  (7, '        cout << "Average: " << sum / count;'),
+  (1, '    return 0;'),
+  (1, '}'),
+ ],
+ 'runs': ['Enter price: [[10.5]]\nEnter price: [[20]]\nEnter price: [[5.5]]\nEnter price: [[0]]\nAverage: 12',
+          'Enter price: [[0]]\nNo items'],
+},
+
+'sv_temps': {
+ 'title': 'درجات الحرارة',
+ 'src': 'مثال محلول',
+ 'ask': 'Write a C++ program that reads 5 temperatures into an array, prints them in reverse order, '
+        'then prints how many of them are above 40.',
+ 'steps': [
+  ([], 'اقرا السؤال كامل أول: يقرا، ثم يطبع بالعكس، ثم يعد. ثلاث شغلات، يعني ثلاث لوبات.'),
+  (['reads 5 temperatures into an array'], 'خمس أرقام نحتاجها أكثر من مرة، فنحفظها في مصفوفة. ونقراها بلوب من 0 لين 4.'),
+  (['prints them in reverse order'], 'بالعكس: نبدأ من آخر خانة، رقمها 4، وننزل لين 0.'),
+  (['how many of them are above 40'], '«كم واحد» يعني عداد: يبدأ من 0، ويزيد إذا الخانة أكبر من 40.'),
+  (['then prints'], 'العدد ينطبع بعد اللوب. و `endl` قبله عشان ينزل سطر جديد.'),
+  ([], 'جرّبه: 42 و 45 و 41 أكبر من 40، فالجواب 3.'),
+ ],
+ 'code': [
+  (1, '#include <iostream>'),
+  (1, 'using namespace std;'),
+  (1, 'int main() {'),
+  (2, '    float temp[5];'),
+  (4, '    int hot = 0;'),
+  (2, '    cout << "Enter 5 temperatures: ";'),
+  (2, '    for (int i = 0; i < 5; i++)'),
+  (2, '        cin >> temp[i];'),
+  (3, '    for (int i = 4; i >= 0; i--)'),
+  (3, '        cout << temp[i] << " ";'),
+  (4, '    for (int i = 0; i < 5; i++)'),
+  (4, '        if (temp[i] > 40)'),
+  (4, '            hot++;'),
+  (5, '    cout << endl << "Above 40: " << hot;'),
+  (1, '    return 0;'),
+  (1, '}'),
+ ],
+ 'runs': ['Enter 5 temperatures: [[38 42 45 30 41]]\n41 30 45 42 38\nAbove 40: 3'],
+},
+
+'sv_course': {
+ 'title': 'كلاس Course',
+ 'src': 'مبني على ش33 و 34',
+ 'ask': 'Write a C++ program to create a class Course that has a course name and credit hours as private data, '
+        'a method inputDataFromKeyboard to read them from the user, and a method display to print them. '
+        'In main, create two courses, read the data of both, then display both.',
+ 'steps': [
+  ([], 'اقرا السؤال كامل أول. وهالأسطر ثابتة، ومعها `<string>` لأن عندنا اسم.'),
+  (['create a class Course'], 'الكلاس ينكتب قبل main. لا تنسى `;` بعد القوس.'),
+  (['a course name and credit hours as private data'], 'الأسماء تصير attributes. وقال private، فنحطها تحتها.'),
+  (['a method inputDataFromKeyboard', 'a method display'], 'الأفعال تصير دوال تحت `public:`. داخل الكلاس الـprototype بس.'),
+  (['to read them from the user'], 'التعريف برا، وقبل اسمه `Course::`. و `cin` تقرا في الـattribute على طول، ما تحتاج متغير ثاني.'),
+  (['to print them'], 'نفس الشي لـ`display`، بس تطبع.'),
+  (['create two courses'], 'objectين من نفس الكلاس.'),
+  (['read the data of both', 'then display both'], 'كل نداء على object بالنقطة، وبنفس ترتيب السؤال: القراءة للاثنين، ثم العرض.'),
+  ([], 'جرّبه: كل object حفظ بياناته لحاله.'),
+ ],
+ 'code': [
+  (1, '#include <iostream>'),
+  (1, '#include <string>'),
+  (1, 'using namespace std;'),
+  (2, 'class Course {'),
+  (3, 'private:'),
+  (3, '  string courseName;'),
+  (3, '  int hours;'),
+  (4, 'public:'),
+  (4, '  void inputDataFromKeyboard();'),
+  (4, '  void display();'),
+  (2, '};'),
+  (5, 'void Course::inputDataFromKeyboard() {'),
+  (5, '  cout << "Enter course name: ";'),
+  (5, '  cin >> courseName;'),
+  (5, '  cout << "Enter hours: ";'),
+  (5, '  cin >> hours;'),
+  (5, '}'),
+  (6, 'void Course::display() {'),
+  (6, '  cout << courseName << " has " << hours << " hours." << endl;'),
+  (6, '}'),
+  (1, 'int main() {'),
+  (7, '  Course course1, course2;'),
+  (8, '  course1.inputDataFromKeyboard();'),
+  (8, '  course2.inputDataFromKeyboard();'),
+  (8, '  course1.display();'),
+  (8, '  course2.display();'),
+  (1, '  return 0;'),
+  (1, '}'),
+ ],
+ 'runs': ['Enter course name: [[CSC115]]\nEnter hours: [[3]]\nEnter course name: [[CSC111]]\nEnter hours: [[4]]\n'
+          'CSC115 has 3 hours.\nCSC111 has 4 hours.'],
+},
+}

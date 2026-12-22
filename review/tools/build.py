@@ -15,6 +15,8 @@ import qlib  # noqa: E402
 import q_strings, q_loops, q_arrays, q_functions, q_mixed, q_oop  # noqa: E402,F401
 import lessons  # noqa: E402
 from laps_data import LAPS  # noqa: E402
+from hints import HINTS  # noqa: E402
+from solves import SOLVES  # noqa: E402
 import laps  # noqa: E402
 from trace import trace  # noqa: E402
 
@@ -301,6 +303,8 @@ def strip_q(q):
     o = {k: v for k, v in q.items() if k not in ('check', 'run', 'body') and v not in (None, [], '')}
     if q['kind'] == 'table':
         o['tag'] = TABLE_TAGS.get(q['id'])
+    if q['id'] in HINTS:
+        o['hint'] = HINTS[q['id']]
     return o
 
 
@@ -326,6 +330,7 @@ def main():
         'traps': lessons.TRAPS,
         'ref': lessons.REFERENCE,
         'presets': lessons.STR_PRESETS,
+        'solves': SOLVES,
         'labs': {**{lid: build_lab(lid, meta) for lid, meta in lessons.LABS.items()},
                  **{lid: laps.build(lid, meta) for lid, meta in LAPS.items()}},
     }
@@ -335,6 +340,9 @@ def main():
     missing = used - set(data['labs'])
     if missing:
         raise SystemExit('missing labs: %s' % missing)
+    shown = {b[2] for i in lessons.IDEAS for b in i['blocks'] if b[0] == 'lab' and b[1] == 'solve'}
+    if shown != set(SOLVES):
+        raise SystemExit('worked examples: %s' % (shown ^ set(SOLVES)))
     if set(LAPS) - used:
         raise SystemExit('loop labs nobody opens: %s' % (set(LAPS) - used))
     payload = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')

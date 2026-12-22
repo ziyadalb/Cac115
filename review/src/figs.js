@@ -16,5 +16,5 @@ const FIG = {
 function annoHTML(b) {
   const lines = b[1].split('\n'), notes = b[2] || {};
   const long = Math.max(...lines.map(l => l.length)) > 44;
-  return (b[3] ? `<div class="cap">${esc(b[3])}</div>` : '') + `<div class="anno ${long ? 'stack' : ''}" dir="ltr"><div class="ag">${lines.map((l, i) => { const n = notes[i + 1]; return `<div class="al ${n ? 'on' : ''}">${hl(l) || ' '}</div><div class="an ${n ? 'on' : ''} md" dir="rtl">${n ? md(n) : ''}</div>`; }).join('')}</div></div>` + (b[4] != null ? `<div class="outp">${esc(b[4])}</div>` : '');
+  return (b[3] ? `<div class="cap">${esc(b[3])}</div>` : '') + (b[5] ? `<div class="cap">المستخدم يكتب: <code dir="ltr">${esc(b[5])}</code></div>` : '') + `<div class="anno ${long ? 'stack' : ''}" dir="ltr"><div class="ag">${lines.map((l, i) => { const n = notes[i + 1]; return `<div class="al ${n ? 'on' : ''}">${hl(l) || ' '}</div><div class="an ${n ? 'on' : ''} md" dir="rtl">${n ? md(n) : ''}</div>`; }).join('')}</div></div>` + (b[4] != null ? `<div class="outp">${esc(b[4])}</div>` : '');
 }

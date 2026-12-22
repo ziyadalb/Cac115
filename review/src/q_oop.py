@@ -301,7 +301,7 @@ mcq('o2_q2', 'o2', 2, 'وش يصير لو كتبنا في main: `Box b; b.w = 5;
     [('compile error، لأن w صارت private تلقائيًا', 'ما فيه كلمة قبل `int w;`، فهي private، و main ما تلمسها.', None),
      ('يشتغل، لأن ما كتبنا private قبل w', 'الكلاس بدون كلمة يكون private تلقائيًا.', 'oop_default_private'),
      ('يشتغل، لأن setW دالة public', 'setW public، بس السطر لمس w مباشرة، مو عن طريق setW.', 'oop_private'),
-     ('compile error، لأن Box ما فيه constructor', 'بدون constructor المترجم يسوي واحد فاضي، و `Box b;` تمشي.', 'oop_ctor_rule')],
+     ('compile error، لأن الترتيب الصح `w.b = 5;`', 'الترتيب سليم: الـobject أول ثم العضو. المشكلة إن w صارت private.', 'oop_dot')],
     0, {'t': 'compile_set', 'cases': [
         ('class Box {\n  int w;\npublic:\n  void setW(int x) { w = x; }\n};\nint main() {\n  Box b;\n  b.w = 5;\n}', False),
         ('class Box {\n  int w;\npublic:\n  void setW(int x) { w = x; }\n};\nint main() {\n  Box b;\n  b.setW(5);\n}', True)]},
@@ -349,7 +349,7 @@ mcq('o3_q3', 'o3', 2, 'أي تعريف صحيح لدالة display برا كلا
     code='class Course {\npublic:\n  int hours;\n  void display();\n};')
 
 # ───────────────────────────── O4 ─────────────────────────────
-mcq('o4_q1', 'o4', 1, 'عشان نطبع قيمة الـattribute حق الـobject، نكتب:',
+mcq('o4_q1', 'o5', 1, 'عشان نطبع قيمة الـattribute حق الـobject، نكتب:',
     [('cout << s.value;', 'value تحت private، فـmain ما تقدر تقراها.', 'oop_private'),
      ('cout << s.getValue();', 'الطريق الوحيد من main: الـgetter لأنه public.', None),
      ('~Both (a) and (b) are correct.', '(a) غلط لأن value private.', 'oop_private'),
@@ -359,7 +359,7 @@ mcq('o4_q1', 'o4', 1, 'عشان نطبع قيمة الـattribute حق الـobj
     code=SOMETHING % 'private', src='فاينل 422 (نموذج 7)', en="To print object's attribute value, we write:",
     explain='قارن هالسؤال بالجاي: نفس الكود بالضبط، بس كلمة وحدة تغيّرت (private صارت public)، فتغيّر الجواب.')
 
-mcq('o4_q2', 'o4', 2, 'نفس السؤال، بس هالمرة value تحت **public**:',
+mcq('o4_q2', 'o5', 2, 'نفس السؤال، بس هالمرة value تحت **public**:',
     [('cout << s.value;', 'صحيحة، بس (b) بعد صحيحة.', 'oop_getset'),
      ('cout << s.getValue();', 'صحيحة، بس (a) بعد صحيحة لأن value public.', 'oop_private'),
      ('~Both (a) and (b) are correct.', 'value تحت public فـmain تقراها مباشرة، و getValue دالة public ترجّعها.', None),
@@ -550,12 +550,11 @@ write('o8_q1', 'o8', 3, 'اكتب كلاس student كامل حسب المواص�
                        ('Take_data()', 'Function to accept values for id, name, English, math and science.'),
                        ('Show_data()', 'Function to display all the data members on the screen.'),
                        ('total()', 'Function to calculate English + math + science with integer return type.')]},
-      note='المسافات بين الأعمدة ما تفرق، المهم الترتيب والقيم. و `\\t` تسوي مسافة جدول.',
-      explain='1. **الكلاس:** نقلت جدول الـprivate كما هو (id و name والثلاث درجات)، والأربع دوال تحت public.\n'
-              '2. **الـconstructor:** default، يصفّر كل شي.\n'
+      note='المسافات بين الأعمدة ما تفرق، المهم الترتيب والقيم. و `\\t` تسوي مسافة جدول.\nحل المفتاح سمّى الدالة `ctotal` وكتب `student obj[n]` و n من المستخدم. الأسلم: نفس اسم الدالة اللي في السؤال، ومصفوفة بحجم ثابت.',
+      explain='1. **الكلاس:** انقل الجدول الأول تحت private، ودوال الجدول الثاني تحت public.\n'
+              '2. **الـconstructor:** يصفّر كل شي.\n'
               '3. **التعريفات:** Take_data تقرا بنفس رسائل الـsample run. و total ترجّع المجموع. و Show_data تطبع سطر الطالب وتنادي total() جواها.\n'
-              '4. **main:** يسأل عن العدد، لوب يقرا كل طالب، يطبع العنوان، لوب يعرض كل طالب.\n'
-              'حل المفتاح سمّى الدالة ctotal وسوّى `student obj[n]` و n من المستخدم. الأسلم: نفس اسم الدالة اللي في السؤال (total)، ومصفوفة بحجم ثابت.')
+              '4. **main:** اسأل عن العدد، لوب يقرا كل طالب، اطبع العنوان، لوب يعرض كل طالب.')
 
 mcq('o8_q2', 'o8', 3, 'هذا حل المفتاح لسؤال 2018. ليش `The Part Name is` يطلع فاضي، و id يطلع رقم غريب؟',
     [('الباراميتر بنفس اسم الـattribute، فالسطر ينسخ الباراميتر في نفسه والـattribute ما ينلمس', 'داخل الـconstructor، `PartName` تقصد الأقرب وهو الباراميتر، فـ`PartName[i]=PartName[i]` ما تسوي شي. و year مشت لأن باراميترها اسمه part.', None),
@@ -709,6 +708,7 @@ write('ob3', 'o8', 2, 'اكتب كلاس Student فيه id و studentname و gra
       ['oop_write', 'oop_ctor_rule', 'oop_shadow'],
       {'t': 'run', 'stdin': '', 'out': 'ID: 0, Name: none, Grade: -\nID: 441105, Name: Sara, Grade: A'},
       src='ملف 381',
+      explain='أربع أجزاء: البيانات تحت private، و constructor يحط قيم من عنده، و constructor ياخذ القيم منك، ودالة تطبع. وسمّ الباراميترات بأسماء غير الـattributes.',
       note='تنبيه: الورقة اللي فيها هالسؤال مكتوب عليها ميد CS201، فمو فاينل CSC115 مؤكد. بس نفس أسلوب أسئلة الكتابة. ونوع grade ما انحدد: هنا حرف (A)، ولو تبيه درجة رقم استخدم float.')
 
 CLOCK_CODE = open(__file__.replace('q_oop.py', 'labs/oop_clock.cpp'), encoding='utf-8').read().split('using namespace std;\n', 1)[1].rstrip('\n')
@@ -995,7 +995,7 @@ write('o8_w1', 'o8', 3, 'تمرين الشرائح: اكتب كلاس Account ح
       {'t': 'run', 'stdin': '', 'out': 'Account1 balance: 4400\nAccount2 balance: 6750'},
       uml=['Account', ['- number: int', '- balance: float'], ['+ Account()', '+ Account(int n, float b)', '+ deposit(float amount): void', '+ withdraw(float amount): void']],
       src='الكلاسات ش61 لين 63',
-      explain='1. **الكلاس:** من الـUML، اللي قدامه `-` تحت private، واللي قدامه `+` تحت public. وأضفت الـsetters والـgetters لأن نص السؤال طلبها.\n2. **الـconstructors:** الافتراضي يحط 0، والثاني ينسخ n و b.\n3. **التعريفات:** deposit تجمع، و withdraw تطرح بس إذا الرصيد يكفي، وكل setter وgetter سطر واحد.\n4. **main:** نفس الشريحة 63: account1 = 4600 - 200 = 4400، و account2 = 6200 + 550 = 6750.')
+      explain='1. **الكلاس:** من الـUML، اللي قدامه `-` تحت private، واللي قدامه `+` تحت public. والـsetters والـgetters طلبها نص السؤال، فضيفها.\n2. **الـconstructors:** الافتراضي يحط 0، والثاني ينسخ n و b.\n3. **التعريفات:** deposit تجمع، و withdraw تطرح بس إذا الرصيد يكفي، وكل setter و getter سطر واحد.\n4. **main:** نفس أرقام ش63: account1 رصيده 4600 ويسحب 200، و account2 رصيده 6200 ويودع 550.')
 
 RECT_X = """#include <iostream>
 using namespace std;

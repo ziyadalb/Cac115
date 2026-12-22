@@ -171,13 +171,24 @@ function card(qid, num, host, mode = 'learn', pre = null) {
       h = `<div class="paper">اكتب حلك في ورقتك. الحل يطلع بعد ما تسلّم الاختبار.</div>`;
       qa().innerHTML = h; return;
     }
-    h = `<div class="paper">اكتب حلك في ورقتك أول، بعدين قارنه بالحل.</div><div class="act"><button class="btn pri" data-a="reveal">وريني الحل</button></div><div class="sol"></div>`;
+    const n = hints().length;
+    h = `<div class="paper">اكتب حلك في ورقتك أول، بعدين قارنه بالحل.${n ? ' وقفت؟ خذ تلميح.' : ''}</div><div class="hints"></div><div class="act">${n ? '<button class="btn" data-a="hint">تلميح</button>' : ''}<button class="btn pri" data-a="reveal">وريني الحل</button></div><div class="sol"></div>`;
     qa().innerHTML = h;
     if (pre) reveal();
+  }
+  // first how to think about it, then the shape of the answer with the main lines left out
+  const hints = () => q.kind !== 'write' ? [] : [
+    q.explain && `<div class="box expl md"><span class="lb">كيف تفكر فيه:</span>${md(q.explain)}</div>`,
+    q.hint && `<div class="cap">هيكل الحل${/main\(|::/.test(q.hint[0]) ? '' : ' داخل <code>main</code>'}. اكتب اللي مكان <code dir="ltr">...</code></div>${annoHTML(['anno', ...q.hint])}`].filter(Boolean);
+  function hint(btn) {
+    const all = hints(), box = $('.hints', el), i = box.children.length;
+    box.insertAdjacentHTML('beforeend', `<div class="hint">${all[i]}</div>`);
+    if (i + 1 < all.length) btn.textContent = 'تلميح ثاني: هيكل الحل'; else btn.remove();
   }
   const got = () => $$('[data-ck].on', el).reduce((s, b) => s + q.marks[b.dataset.ck], 0);
   function reveal() {
     const b = $('[data-a="reveal"]', el); if (b) b.parentElement.remove();
+    $('.hints', el).innerHTML = '';
     let h = `<h3 style="margin-top:12px">الحل</h3>${codeBlock(q.model)}`;
     if (q.explain) h += `<div class="box expl md"><span class="lb">كيف تفكر فيه:</span>${md(q.explain)}</div>`;
     const vars = q.variants || [];
@@ -212,6 +223,7 @@ function card(qid, num, host, mode = 'learn', pre = null) {
     if (a === 'check') { judgeTable(tableSel(), false); return; }
     if (a === 'again') { draw(); return; }
     if (a === 'reveal') { reveal(); return; }
+    if (a === 'hint') { hint(t); return; }
     if (a === 'right' || a === 'wrong' || a === 'grade') {
       const pts = a === 'grade' ? got() : a === 'right' ? full(qid) : 0, all = pts === full(qid);
       const ok = pts >= full(qid) * .8;
@@ -332,6 +344,28 @@ function objHTML(o, p) {
   return `<div class="obj">${rows}</div>`;
 }
 const STEPBAR = `<div class="foot2"><div class="say md"></div><div class="ctl"><div class="g"><button class="btn" data-m="reset">من البداية</button><button class="btn" data-m="prev" aria-label="الخطوة السابقة">${IC.prev} السابق</button></div><span class="cnt"></span><div class="g"><button class="btn pri" data-m="next" aria-label="الخطوة التالية">التالي ${IC.next}</button><button class="btn" data-m="end">للآخر</button></div></div></div>`;
+// a long line wraps under itself, so nothing is cut off at the edge of the panel
+const codeLine = (l, inner) => { const n = l.match(/^ */)[0].length + 4; return `<span class="tx" style="padding-left:${n}ch;text-indent:-${n}ch">${inner || ' '}</span>`; };
+// the running line is always inside the panel
+const follow = (cp, ex, end = ex) => {
+  if (!ex) return;
+  const a = ex.offsetTop, b = end.offsetTop + end.offsetHeight, h = cp.clientHeight;
+  if (a < cp.scrollTop + 20 || b > cp.scrollTop + h - 14) cp.scrollTop = Math.max(0, Math.min(a - 20, Math.max(a - h / 3, b - h + 14)));
+};
+// after a tap: the running line and what it has just changed are both on the screen, not under the note bar or the top bar
+const settle = host => {
+  const at = e => e.getBoundingClientRect(), from = window.scrollY;
+  const line = $('.ln.ex', host) || $('.ln.nx', host), room = $('.room.cur .rt', host);
+  const low = Math.max(0, ...[room, ...$$('.lt td.now, .con .new, .runs .sample, .solve .ln.ex', host)].filter(Boolean).map(e => Math.min(at(e).bottom, at(e).top + 40)));
+  const under = low + 8 - at($('.foot2', host)).top;
+  if (under > 0) window.scrollBy(0, under);
+  const above = at($('.top')).bottom + 8 - Math.min(...[line, room].filter(Boolean).map(e => at(e).top));
+  if (above > 0) window.scrollBy(0, -above);
+  const to = window.scrollY;
+  if (to === from || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  window.scrollTo(0, from);
+  window.scrollTo({top: to, behavior: 'smooth'});
+};
 function stepper(host, n, draw) {
   let k = 0;
   const show = () => {
@@ -340,7 +374,7 @@ function stepper(host, n, draw) {
     ['prev', 'reset'].forEach(m => { $(`[data-m="${m}"]`, host).disabled = k === 0; });
     ['next', 'end'].forEach(m => { $(`[data-m="${m}"]`, host).disabled = k === n - 1; });
   };
-  const go = m => { k = {next: Math.min(n - 1, k + 1), prev: Math.max(0, k - 1), reset: 0, end: n - 1}[m]; show(); };
+  const go = m => { k = {next: Math.min(n - 1, k + 1), prev: Math.max(0, k - 1), reset: 0, end: n - 1}[m]; show(); settle(host); };
   $('.ctl', host).addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.m); });
   $('.lab', host).addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { go('next'); e.preventDefault(); } else if (e.key === 'ArrowRight') { go('prev'); e.preventDefault(); } });
   show();
@@ -360,7 +394,7 @@ function roomsLab(id, host) {
     '<span><em>؟</em>ما لها قيمة للحين</span>'].join('');
   host.innerHTML = `<div class="lab rooms" tabindex="0"><div class="lh"><b class="md">${md(L.title)}</b><span>${esc(L.src)}</span></div><div class="lb2"><div class="rl"><div class="cpanel"></div><div class="state"></div></div></div>${STEPBAR}<details class="legd"><summary>وش تعني الألوان؟</summary><div class="leg">${leg}</div></details></div>`;
   const cp = $('.cpanel', host), st = $('.state', host);
-  cp.innerHTML = L.code.map((l, i) => `<div class="ln" data-n="${i + 1}"><span class="no">${i + 1}</span><span class="tx">${hl(l) || ' '}</span></div>`).join('');
+  cp.innerHTML = L.code.map((l, i) => `<div class="ln" data-n="${i + 1}"><span class="no">${i + 1}</span>${codeLine(l, hl(l))}</div>`).join('');
   function keyMap(step) {
     const m = {};
     step.gs.forEach(v => { m['g:' + v.n] = v; });
@@ -392,7 +426,7 @@ function roomsLab(id, host) {
     const step = L.steps[k], prev = k ? keyMap(L.steps[k - 1]) : {};
     $$('.ln', cp).forEach(l => { const n = +l.dataset.n; l.classList.toggle('ex', n === step.x); l.classList.toggle('nx', n === step.nx && n !== step.x); });
     const ex = $('.ln.ex', cp) || $('.ln.nx', cp);
-    if (ex) { const top = ex.offsetTop, h = cp.clientHeight; if (top < cp.scrollTop + 20 || top > cp.scrollTop + h - 40) cp.scrollTop = Math.max(0, top - h / 3); }
+    follow(cp, ex);
     let h = '';
     if (step.gs.length) h += `<div class="room g"><div class="rt">الممر: المتغيرات العامة</div><div class="vars">${step.gs.map(v => varBox(v, 'g:' + v.n, prev)).join('')}</div></div>`;
     const topF = step.fs[step.fs.length - 1];
@@ -442,9 +476,9 @@ function lapsLab(id, host) {
   }
   function draw(k) {
     const s = L.steps[k], p = k ? L.steps[k - 1] : null;
-    cp.innerHTML = L.code.map((l, i) => `<div class="ln ${i + 1 === s.x ? 'ex' : i + 1 === s.nx ? 'nx' : ''}"><span class="no">${i + 1}</span><span class="tx">${(i + 1 === s.x ? lit(l, s.r) : hl(l)) || ' '}</span></div>`).join('');
+    cp.innerHTML = L.code.map((l, i) => `<div class="ln ${i + 1 === s.x ? 'ex' : i + 1 === s.nx ? 'nx' : ''}"><span class="no">${i + 1}</span>${codeLine(l, i + 1 === s.x ? lit(l, s.r) : hl(l))}</div>`).join('');
     const ex = $('.ln.ex', cp) || $('.ln.nx', cp);
-    if (ex) { const top = ex.offsetTop, h = cp.clientHeight; if (top < cp.scrollTop + 20 || top > cp.scrollTop + h - 40) cp.scrollTop = Math.max(0, top - h / 3); }
+    follow(cp, ex);
     let h = L.in ? `<div class="typed">المستخدم يكتب: <code dir="ltr">${esc(L.in)}</code></div>` : '';
     s.a.forEach(([name, items, ptr]) => {
       const was = p && (p.a.find(x => x[0] === name) || [])[1];
@@ -464,6 +498,34 @@ function lapsLab(id, host) {
     $('.say', host).innerHTML = md(s.say);
   }
   stepper(host, L.steps.length, draw);
+}
+
+/* ---------- worked example: an exam question becomes a program, one phrase at a time ---------- */
+function solveLab(id, host) {
+  const L = D.solves[id];
+  if (!L) return;
+  host.innerHTML = `<div class="lab solve" tabindex="0"><div class="lh"><b class="md">${md(L.title)}</b><span>${esc(L.src)}</span></div><div class="lb2"><div class="rl"><div class="state"><div class="qask" dir="ltr"></div><div class="runs"></div></div><div class="cpanel"></div></div></div>${STEPBAR}</div>`;
+  const cp = $('.cpanel', host);
+  const ask = k => {
+    const at = {};
+    L.steps.forEach(([ps], i) => { if (i <= k) ps.forEach(p => { at[L.ask.indexOf(p)] = [p, i === k ? 'now' : 'was']; }); });
+    let out = '', from = 0;
+    Object.keys(at).map(Number).sort((a, b) => a - b).forEach(a => { const [p, c] = at[a]; out += esc(L.ask.slice(from, a)) + `<mark class="${c}">${esc(p)}</mark>`; from = a + p.length; });
+    return out + esc(L.ask.slice(from));
+  };
+  stepper(host, L.steps.length, i => {
+    const k = i + 1;
+    $('.qask', host).innerHTML = ask(i);
+    const lines = n => L.code.filter(([from, , until]) => from <= n && !(until <= n)).map(([from, l]) => `<div class="ln ${i && from === k ? 'ex' : ''}">${codeLine(l, hl(l))}</div>`).join('');
+    cp.style.minHeight = '';                     // as tall as the finished program from the start, so the buttons stay put
+    cp.innerHTML = lines(L.steps.length);
+    cp.style.minHeight = cp.offsetHeight + 'px';
+    cp.innerHTML = lines(k);
+    const fresh = $$('.ln.ex', cp);
+    follow(cp, fresh[0], fresh[fresh.length - 1]);
+    $('.runs', host).innerHTML = k === L.steps.length ? L.runs.map(r => `<div class="sample">${esc(r).replace(/\[\[(.*?)\]\]/g, '<b>$1</b>')}</div>`).join('') : '';
+    $('.say', host).innerHTML = md(L.steps[i][1]);
+  });
 }
 
 /* ---------- number line ---------- */
@@ -545,7 +607,7 @@ function blockHTML(b) {
   if (kind === 'lab') return `<div class="slot" data-k="${b[1]}" data-a="${esc(JSON.stringify(b[2]))}"></div>`;
   return '';
 }
-const LABS = {str: strLab, rooms: roomsLab, laps: lapsLab, numline: (_, h) => numLab(h), chars: (a, h) => charLab(h, a)};
+const LABS = {str: strLab, rooms: roomsLab, laps: lapsLab, solve: solveLab, numline: (_, h) => numLab(h), chars: (a, h) => charLab(h, a)};
 function pn(r) {
   const i = SEQ.indexOf(r); if (i < 0) return '';
   const name = x => IDEA[x] ? md(IDEA[x].title) : esc(PAGE[x]);

@@ -15,12 +15,21 @@ import qlib  # noqa: E402
 import q_strings, q_loops, q_arrays, q_functions, q_mixed, q_oop  # noqa: E402,F401
 import lessons  # noqa: E402
 from laps_data import LAPS  # noqa: E402
+from hints import HINTS  # noqa: E402
+from solves import SOLVES  # noqa: E402
 
 PRELUDE = ('#include <iostream>\n#include <string>\n#include <cmath>\n#include <cctype>\n'
            '#include <iomanip>\nusing namespace std;\n')
 WORK = tempfile.mkdtemp(prefix='verify_')
 CACHE = {}
 LOCK = threading.Lock()
+# every program starts with <iostream>, so the compiler reads that header once and reuses it:
+# same programs, same checks, a third of the time
+PCH = os.path.join(WORK, 'pch')
+os.makedirs(PCH)
+open(os.path.join(WORK, 'head.hh'), 'w').write('#include <iostream>\n')
+subprocess.run(['g++', '-std=c++17', '-w', '-x', 'c++-header', os.path.join(WORK, 'head.hh'),
+                '-o', os.path.join(PCH, 'iostream.gch')], check=True)
 KEY_LOCKS = {}          # one lock per program, so different programs compile side by side
 
 
@@ -58,7 +67,7 @@ def _compile(src, syntax_only):
     path = os.path.join(WORK, key + '.cpp')
     open(path, 'w', encoding='utf-8').write(src)
     exe = os.path.join(WORK, key)
-    cmd = ['g++', '-std=c++17', '-w', path] + (['-fsyntax-only'] if syntax_only else ['-o', exe])
+    cmd = ['g++', '-std=c++17', '-w', '-I', PCH, path] + (['-fsyntax-only'] if syntax_only else ['-o', exe])
     r = subprocess.run(cmd, capture_output=True, text=True)
     res = (r.returncode == 0, exe, r.stderr)
     CACHE[key] = res
@@ -282,6 +291,61 @@ def placement():
     return out
 
 
+def check_hints(qs):
+    """A writing question has two hints: how to think about it, and a skeleton whose lines are all in the model answer."""
+    out = []
+    writes = {q['id']: q for q in qs if q['kind'] == 'write'}
+    for qid in sorted(set(HINTS) - set(writes)):
+        out.append('%s: a hint for no writing question' % qid)
+    for qid, q in writes.items():
+        if qid in qlib.BANKS['mock']:
+            continue
+        if not q.get('explain') or qid not in HINTS:
+            out.append('%s: needs both an explain and a skeleton' % qid)
+            continue
+        code, notes = HINTS[qid]
+        lines = code.split('\n')
+        model = iter([l.strip() for l in q['model'].split('\n')])
+        for n, line in enumerate(lines, 1):
+            if '...' in line:
+                if n not in notes:
+                    out.append('%s: line %d leaves something out and does not say what' % (qid, n))
+            elif not any(m == line.strip() for m in model):      # reads on, so the order must match too
+                out.append('%s: line %d %r is not in the model answer, in this order' % (qid, n, line))
+                break
+        if notes and max(notes) > len(lines):
+            out.append('%s: note on a line that does not exist' % qid)
+    return out
+
+
+def check_solve(item):
+    """A worked example: the phrases come from the question, every stage compiles, the end prints the sample runs."""
+    sid, s = item
+    out, spans = [], []
+    n = len(s['steps'])
+    for phrases, _ in s['steps']:
+        for p in phrases:
+            if s['ask'].count(p) != 1:
+                out.append('%s: %r is not in the question exactly once' % (sid, p))
+            spans.append((s['ask'].find(p), s['ask'].find(p) + len(p)))
+    spans.sort()
+    if any(a[1] > b[0] for a, b in zip(spans, spans[1:])):
+        out.append('%s: two phrases overlap' % sid)
+
+    def stage(k):
+        return '\n'.join(c[1] for c in s['code'] if c[0] <= k and not (len(c) > 2 and c[2] <= k)) + '\n'
+    for k in range(1, n + 1):
+        if not compile_src(stage(k), syntax_only=True)[0]:
+            out.append('%s: the program does not compile at step %d' % (sid, k))
+    for run in s['runs']:
+        typed = '\n'.join(re.findall(r'\[\[(.*?)\]\]', run)) + '\n'
+        want = re.sub(r'\[\[.*?\]\]\n?', '', run)
+        got = run_src(stage(n), typed)
+        if norm(got) != norm(want):
+            out.append('%s: prints %r, page says %r' % (sid, got, want))
+    return out
+
+
 def main():
     qs = [qlib.QUESTIONS[i] for i in qlib.ORDER]
     # every question is reachable from an idea or a bank, and every reference exists
@@ -316,15 +380,17 @@ def main():
             bad(idea, 'first block is not a step')
         for b in idea['blocks']:
             code = out_want = None
+            stdin = ''
             if b[0] == 'code':
                 code, out_want = b[1], b[3]
             elif b[0] == 'anno':
                 code, out_want = b[1], b[4]
+                stdin = b[5] if len(b) > 5 else ''
                 if max(b[2]) > len(code.split('\n')):
                     bad(idea, 'note on a line that does not exist: %r' % code[:40])
             if code and out_want is not None:
                 try:
-                    out = run_src(program(code) if 'int main' in code else program(code, body=True))
+                    out = run_src(program(code) if 'int main' in code else program(code, body=True), stdin)
                 except Exception as e:  # noqa: BLE001
                     bad(idea, str(e)[:300]); continue
                 shown += 1
@@ -358,6 +424,12 @@ def main():
     with cf.ThreadPoolExecutor(max_workers=(os.cpu_count() or 4) + 2) as ex:
         shown = sum(ex.map(facts, lessons.IDEAS))
     print('lesson facts checked by the compiler:', shown)
+    with cf.ThreadPoolExecutor(max_workers=4) as ex:
+        extra = check_hints(qs) + [m for r in ex.map(check_solve, SOLVES.items()) for m in r]
+    for m in extra:
+        print('FAIL     ' + m)
+    print('hints: %d | worked examples: %d' % (len(HINTS), len(SOLVES)))
+    lesson_fail.extend(extra)
     fails, manual = 0, 0
     with cf.ThreadPoolExecutor(max_workers=(os.cpu_count() or 4) + 2) as ex:
         results = list(ex.map(lambda q: (q, _safe(q)), qs))
