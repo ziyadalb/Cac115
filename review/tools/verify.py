@@ -378,7 +378,7 @@ def main():
         shown = 0
         if idea['blocks'][0][0] != 'step':
             bad(idea, 'first block is not a step')
-        for b in idea['blocks']:
+        for b in [x for b in idea['blocks'] for x in (b[1:] if b[0] == 'side' else [b])]:
             code = out_want = None
             stdin = ''
             if b[0] == 'code':

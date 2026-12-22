@@ -18,6 +18,7 @@ from laps_data import LAPS  # noqa: E402
 from hints import HINTS  # noqa: E402
 from solves import SOLVES  # noqa: E402
 import laps  # noqa: E402
+import why  # noqa: E402
 from trace import trace  # noqa: E402
 
 TABLE_TAGS = {'r1_q2': 'lp_acc', 'lb7': 'mod', 'a2_q2': 'ar_update', 'a4_q1': 'ar_minmax', 'a5_q2': 'ar_swap', 'o2_q1': 'oop_private', 'f9_q1': 'scope', 'f10_q1': 'global_hidden', 'f10_q1v': 'global_hidden', 'fb17': 'global_hidden', 'm14': 'same_name', 'sb12': 'replace_ins'}
@@ -42,6 +43,11 @@ def fmtv(v):
     if k == 'char':
         return "'" + v['v'] + "'"
     return v['v']
+
+
+def worded(v):
+    """A value inside an Arabic sentence: text and characters go in code marks, so their quotes stay put."""
+    return '`%s`' % fmtv(v) if v and v.get('k') in ('string', 'char') and v.get('v') is not None else fmtv(v)
 
 
 def block_range(lines, i):
@@ -77,7 +83,48 @@ def sig(cls, f):
     return '%s(%s)' % (cls, ', '.join('%s %s' % (v.get('ty', ''), v['name']) for v in ps))
 
 
-def obj_changes(name, p, v, inside):
+def find(step, to):
+    """The array or object that a reference such as main.empArray[1] points at."""
+    fn, name = to.split('.', 1)
+    m = re.match(r'(\w+)(?:\[(\d+)\])?$', name)
+    pool = step['globals'] if fn == 'global' else next(f['vars'] for f in step['frames'] if f['fn'] == fn)
+    v = next(x for x in pool if x['name'] == m.group(1))
+    return v['items'][int(m.group(2))] if m.group(2) else v
+
+
+def scope(step, f):
+    """The values a line running in frame f can see: the globals, then the object's own, then f's variables."""
+    env = {}
+
+    def put(v):
+        if v['k'] == 'array':
+            env[v['name']] = ('array', v['items'])
+        elif v['k'] not in ('obj', 'objarr', 'ref'):
+            env[v['name']] = (v['k'], v.get('v'))
+    for g in step['globals']:
+        put(g)
+    for v in f['vars']:
+        if v['name'] == 'this':
+            for x in find(step, v['to'])['fields']:
+                put(x)
+        elif v['k'] == 'ref':
+            env[v['name']] = ('array', find(step, v['to'])['items'])
+        else:
+            put(v)
+    return env
+
+
+def became(name, v, work, where='', tail='', kind=None):
+    """A variable has a new value: with the working when the line shows one. The working has to come to what gdb saw."""
+    w = work.get(name)
+    if not w:
+        return '`%s`%s صارت %s%s' % (name, where and ' ' + where, worded(v), tail)
+    if not why.same(w['val'], kind or v['k'], v.get('v')):
+        raise SystemExit('%s should be %s, gdb says %s' % (name, why.show(w['val']), v.get('v')))
+    return why.tell(w, fmtv(v) if w['how'] == 'calc' else worded(v), where) + tail
+
+
+def obj_changes(name, p, v, inside, work):
     out = []
     pf = {x['name']: x for x in p.get('fields', [])}
     for fl in v.get('fields', []):
@@ -85,19 +132,33 @@ def obj_changes(name, p, v, inside):
         if q is None or fmtv(q) == fmtv(fl):
             continue
         if inside:
-            out.append('`%s` صارت %s (يعني `%s.%s`)' % (fl['name'], fmtv(fl), name, fl['name']))
+            out.append(became(fl['name'], fl, work, tail=' (يعني `%s.%s`)' % (name, fl['name'])))
         else:
-            out.append('`%s.%s` صارت %s' % (name, fl['name'], fmtv(fl)))
+            out.append('`%s.%s` صارت %s' % (name, fl['name'], worded(fl)))
     return out
 
 
 def say(prev, cur, lab, lines, ex, last, state=None):
     state = {} if state is None else state
     parts = []
+    text_ex = lines[ex - 1].strip() if ex else ''
+    ran = prev['frames'][-1]                                     # the frame the line ran in
+    env = scope(prev, ran)
+    giving = ''
+    if cur.get('ret') and cur['ret'][0]['value'] is not None and text_ex.startswith('return'):
+        r = cur['ret'][0]['value']
+        try:
+            v, working, name = why.returned(text_ex, env)
+            if not why.same(v, r['k'], r['v']):
+                raise SystemExit('%s should give %s, gdb says %s' % (text_ex, why.show(v), r['v']))
+            giving = '`%s = %s`' % (working, fmtv(r)) if working else '%s (قيمة `%s`)' % (worded(r), name) if name else ''
+        except why.Unknown:
+            pass
     pnames = {(f['inst'], v['name']) for f in prev['frames'] for v in f['vars']}
     cinst = {f['inst'] for f in cur['frames']}
     closed = {f['fn']: f for f in prev['frames'] if f['inst'] not in cinst}
-    for r in cur.get('ret', []):
+    for n, r in enumerate(cur.get('ret', [])):
+        gave = giving if giving and n == 0 else worded(r['value'])
         kind, short, on, cls = frame_info(closed.get(r['fn'], {'fn': r['fn'], 'vars': []}))
         if kind == 'ctor':
             parts.append('خلص الـconstructor، و`%s` جاهز بقيمه.' % on if on else 'خلص الـconstructor.')
@@ -106,11 +167,11 @@ def say(prev, cur, lab, lines, ex, last, state=None):
             if r['value'] is None:
                 parts.append('%s خلصت وانقفلت غرفتها.' % call)
             else:
-                parts.append('%s رجّعت %s وانقفلت غرفتها.' % (call, fmtv(r['value'])))
+                parts.append('%s رجّعت %s وانقفلت غرفتها.' % (call, gave))
         elif r['value'] is None:
             parts.append('`%s` خلصت وانقفلت غرفتها.' % r['fn'])
         else:
-            parts.append('`%s` رجّعت %s وانقفلت غرفتها.' % (r['fn'], fmtv(r['value'])))
+            parts.append('`%s` رجّعت %s وانقفلت غرفتها.' % (r['fn'], gave))
     pinst = {f['inst'] for f in prev['frames']}
     building = set()
     for idx, f in enumerate(cur['frames']):
@@ -127,7 +188,7 @@ def say(prev, cur, lab, lines, ex, last, state=None):
             elif v['k'] == 'obj':
                 ps.append('`%s` تاخذ نسخة من الـobject كامل' % v['name'])
             else:
-                ps.append('`%s` تاخذ نسخة: %s' % (v['name'], fmtv(v)))
+                ps.append('`%s` تاخذ نسخة: %s' % (v['name'], worded(v)))
         tail = (('، و' + '، و'.join(ps) + '.') if ps else '.')
         if kind == 'ctor':
             building.add(on)
@@ -158,13 +219,34 @@ def say(prev, cur, lab, lines, ex, last, state=None):
     pv = {(f['inst'], v['name']): v for f in prev['frames'] for v in f['vars']}
     changes = []
     born = []
-    text_ex = lines[ex - 1].strip() if ex else ''
+    # the line that did the changing: after a return it is the waiting line of the caller
+    doer = ran
+    line = text_ex
+    if cur.get('ret'):
+        doer = next((f for f in prev['frames'] if f['inst'] == top['inst']), ran)
+        line = lines[doer['line'] - 1].strip()
+        env = dict(scope(prev, doer), **{'()': {r['fn']: (r['value']['k'], r['value'].get('v')) for r in cur['ret'] if r['value'] is not None}})
+    word = re.match(r'(else\s+if|if|for|while)\b', line)
+    loop = None
+    if word and word.group(1) == 'for' and not cur.get('ret'):
+        part = laps.parts(lines[ex - 1])[1]
+        again = (ran['inst'], ex) in state.setdefault('loops', set())
+        a, b = part['upd' if again else 'init']
+        loop = why.work(lines[ex - 1][a:b], env)[0]
+        work = {}
+    else:
+        work = {w['name']: w for w in why.work(line, env)}
+    printed = why.printed(line, env) if not cur.get('ret') and len(cur['frames']) == len(prev['frames']) else None
+    if printed and printed[0] in ('pre', 'post'):
+        work[printed[1]] = {'skip': 1}
     for f in cur['frames']:
         if f['inst'] not in pinst:
             continue
         for v in f['vars']:
             p = pv.get((f['inst'], v['name']))
-            if v['name'] == 'this':
+            if v['name'] == 'this' or (loop and f['inst'] == ran['inst'] and v['name'] == loop['name']):
+                continue
+            if work.get(v['name'], {}).get('skip') and f['inst'] == doer['inst'] and v['name'] == printed[1]:
                 continue
             if p is None:
                 if v['param']:
@@ -175,12 +257,14 @@ def say(prev, cur, lab, lines, ex, last, state=None):
                 elif v['k'] == 'objarr':
                     if not any(b and b.startswith(v['name'] + '[') for b in building):
                         changes.append('انحجزت مصفوفة `%s` فيها %d objects من نوع `%s`' % (v['name'], len(v['items']), v['t']))
+                elif work.get(v['name'], {}).get('how') == 'calc':
+                    changes.append('انعرّف ' + became(v['name'], v, work))
                 else:
-                    changes.append('انعرّف `%s`' % v['name'] + (' = ' + fmtv(v) if fmtv(v) != '؟' else ' بدون قيمة'))
+                    changes.append('انعرّف `%s = %s`' % (v['name'], fmtv(v)) if fmtv(v) != '؟' else 'انعرّف `%s` بدون قيمة' % v['name'])
                 continue
             if v['k'] == 'obj' and p['k'] == 'obj':
                 inside = tkind in ('ctor', 'member') and ton == v['name'] and f is not top
-                ch = obj_changes(v['name'], p, v, inside)
+                ch = obj_changes(v['name'], p, v, inside, work)
                 m = re.match(r'^(\w+)\s*=\s*(\w+)\s*;', text_ex)
                 if ch and m and m.group(1) == v['name'] and f is top:
                     changes.append('`%s = %s` نسخ كل صناديق `%s` في `%s`، وكل واحد باقي object مستقل' % (m.group(1), m.group(2), m.group(2), m.group(1)))
@@ -190,24 +274,26 @@ def say(prev, cur, lab, lines, ex, last, state=None):
                 for i, (a, b) in enumerate(zip(p['items'], v['items'])):
                     nm = '%s[%d]' % (v['name'], i)
                     inside = tkind in ('ctor', 'member') and ton == nm and f is not top
-                    changes.extend(obj_changes(nm, a, b, inside))
+                    changes.extend(obj_changes(nm, a, b, inside, work))
                 continue
             if v['k'] == 'array' and p['k'] == 'array':
                 via = refs.get('%s.%s' % (f['fn'], v['name']))
                 for i, (a, b) in enumerate(zip(p['items'], v['items'])):
-                    if a != b:
-                        changes.append('`%s[%d]` صارت %s' % (v['name'], i, b) + (' (عن طريق `%s`)' % via if via and f is not top else ''))
+                    if a != b and via and f is not top:
+                        changes.append(became('%s[%d]' % (via, i), {'v': b}, work, kind='array') + '، وهي نفسها `%s[%d]`' % (v['name'], i))
+                    elif a != b:
+                        changes.append(became('%s[%d]' % (v['name'], i), {'v': b}, work, kind='array'))
             elif fmtv(p) != fmtv(v):
-                txt = '`%s` صارت %s' % (v['name'], fmtv(v))
+                tail = ''
                 if v['name'] in gnames:
                     if f['fn'] != 'main':
-                        txt += ' (حقت `%s`، والعامة باقية %s)' % (f['fn'], fmtv(gnames[v['name']]))
+                        tail = ' (حقت `%s`، والعامة باقية %s)' % (f['fn'], fmtv(gnames[v['name']]))
                     else:
-                        txt += ' (المحلية حقت main)'
-                changes.append(txt)
+                        tail = ' (المحلية حقت main)'
+                changes.append(became(v['name'], v, work if f['inst'] == doer['inst'] else {}, tail=tail))
     if born:
         names = ' و'.join('`%s`' % v['name'] for v in born)
-        fields = '، '.join('`%s` = %s' % (x['name'], fmtv(x)) for x in born[0]['fields']) or 'ولا attribute'
+        fields = '، '.join('`%s = %s`' % (x['name'], fmtv(x)) for x in born[0]['fields']) or 'ولا attribute'
         msg = ('انخلق %s (objects من نوع `%s`)، وكل واحد له صناديقه الخاصة: %s' if len(born) > 1 else 'انخلق %s (object من نوع `%s`) وفيه: %s') % (names, born[0]['t'], fields)
         if any(x.get('v') is None and x['k'] not in ('array', 'obj', 'objarr') for x in born[0]['fields']):
             msg += '. و؟ يعني قيمة عشوائية: ما فيه constructor يعطيها قيمة بداية'
@@ -215,29 +301,55 @@ def say(prev, cur, lab, lines, ex, last, state=None):
     pg = {g['name']: g for g in prev['globals']}
     for g in cur['globals']:
         p = pg.get(g['name'])
-        if p and fmtv(p) != fmtv(g):
-            changes.append('`%s` العامة صارت %s' % (g['name'], fmtv(g)))
+        if p and fmtv(p) != fmtv(g) and not work.get(g['name'], {}).get('skip'):
+            hidden = any(v['name'] == g['name'] for v in doer['vars'])
+            changes.append(became(g['name'], g, {} if hidden else work, 'العامة'))
+    order = list(work)                                           # in the order the line did them
+    changes.sort(key=lambda c: next((i for i, n in enumerate(order) if re.match(r'(انعرّف )?`%s( =|`)' % re.escape(n), c)), 99))
     if changes:
         parts.append('، '.join(changes) + '.')
+    if loop:
+        val = why.show(loop['val'])
+        now = next((v for f in cur['frames'] if f['inst'] == ran['inst'] for v in f['vars'] if v['name'] == loop['name']), None)
+        if now and not why.same(loop['val'], now['k'], now.get('v')):
+            raise SystemExit('line %d: %s should be %s, gdb says %s' % (ex, loop['name'], val, now.get('v')))
+        parts.append(('`%s = %s = %s`.' % (loop['name'], loop['text'], val)) if loop['how'] == 'calc' else '`%s` %s %s.' % (loop['name'], 'صارت' if again else 'تبدأ من', val))
+        env = dict(env, **{loop['name']: ('int', val)})
     if cur['out'] != prev['out'] and cur['out'].startswith(prev['out']):
-        new = cur['out'][len(prev['out']):]
-        parts.append('انطبع: `%s`' % new.replace('\n', '⏎'))
-    text = lines[ex - 1].strip() if ex else ''
-    word = re.match(r'(else\s+if|if|for|while)\b', text)
+        ink = '`%s`' % cur['out'][len(prev['out']):].replace('\n', '⏎')
+        if ink == '`⏎`':
+            parts.append('نزل سطر جديد.')
+        elif not printed:
+            parts.append('انطبع: %s.' % ink)
+        elif printed[0] in ('cell', 'calc'):
+            parts.append(('`%s` هي %s' % (printed[1], why.quoted(printed[2])) if printed[0] == 'cell' else '`%s = %s`' % printed[1:]) + '، فانطبع: %s.' % ink)
+        elif printed[0] == 'pre':
+            parts.append('`%s` زادت أول وصارت %s، وبعدها انطبعت: %s.' % (printed[1], why.quoted(printed[2]), ink))
+        else:
+            parts.append('انطبعت القديمة أول: %s، وبعدها `%s` زادت وصارت %s.' % (ink, printed[1], why.quoted(printed[2])))
+    text = text_ex
     if word and not cur.get('ret'):
         a, b = block_range(lines, ex)
         inside = a <= cur['line'] <= b and len(cur['frames']) == len(prev['frames'])
+        a, b = laps.parts(lines[ex - 1])[1]['cond']
+        true, said = why.test(lines[ex - 1][a:b], env)
+        if true != inside:
+            raise SystemExit('line %d: %s is %s but the program went to %d' % (ex, said, true, cur['line']))
         if word.group(1) in ('for', 'while'):
-            parts.append('شرط اللوب صح، فيدخل.' if inside else 'شرط اللوب خطأ، فيطلع من اللوب.')
+            (state['loops'].add if inside else state['loops'].discard)((ran['inst'], ex))
+            parts.append(said + ('، فيدخل.' if inside else '، فيطلع من اللوب.'))
         else:
-            parts.append('الشرط صح، فيدخل.' if inside else 'الشرط خطأ، فما يدخل.')
+            end = block_range(lines, ex)[1]
+            other = end < len(lines) and lines[end].strip().startswith('else') or lines[end - 1].strip().startswith('} else')
+            parts.append(said + ('، فينفذ اللي تحته.' if inside else '، فيروح للـ`else`.' if other else '، فينطّ اللي تحته.'))
     elif text.startswith('break'):
         parts.append('`break` تطلّعه من اللوب.')
-    note = lab['notes'].get(ex)
-    if note:
-        parts.append(note)
+    if ex in state['notes']:                                     # an extra word, the first time the line runs
+        parts.append(state['notes'].pop(ex))
+    if not parts and text.startswith('return'):
+        parts.append('`%s` آخر سطر في `main`.' % text)
     if not parts:
-        parts.append('كمّل للسطر الجاي.')
+        raise SystemExit('nothing to say about line %d: %s' % (ex, text))
     if last:
         parts.append('**البرنامج خلص.**')
     return ' '.join(parts)
@@ -274,6 +386,24 @@ def compact_frame(f):
     return o
 
 
+def merged(raw, lines):
+    """The stops without the ones where nothing happens: the opening line of a function, and the } after a return."""
+    def state(s):
+        return json.dumps([[(f['inst'], f['vars']) for f in s['frames']], s['globals'], s['out']])
+    out = [raw[0]]
+    for cur in raw[1:]:
+        prev = out[-1]
+        text = lines[prev['line'] - 1].strip()
+        if state(prev) == state(cur) and not cur.get('ret') and not re.match(r'(for|while|if|else|break|continue)\b', text):
+            if text.startswith('return') and cur is not raw[-1]:
+                continue                                         # the } after it: the return line does the returning
+            if not text.startswith('return'):
+                out[-1] = dict(cur, ret=prev.get('ret', []))     # the opening line: go straight to the first statement
+                continue
+        out.append(cur)
+    return out
+
+
 def build_lab(lid, meta):
     src = os.path.join(ROOT, 'src', 'labs', lid + '.cpp')
     tj = os.path.join(ROOT, 'build', 'traces', lid + '.json')
@@ -283,9 +413,9 @@ def build_lab(lid, meta):
     if not data['ok']:
         raise SystemExit('trace output differs from a plain run: ' + lid)
     lines = open(src, encoding='utf-8').read().rstrip('\n').split('\n')
-    raw = data['steps']
+    raw = merged(data['steps'], lines)
     steps = []
-    state = {}
+    state = {'notes': why.lines_of(lid, lines, meta['notes'])}
     for k, cur in enumerate(raw):
         prev = raw[k - 1] if k else None
         ex = prev['line'] if prev else 0
@@ -296,7 +426,11 @@ def build_lab(lid, meta):
             'out': cur['out'],
             'say': 'البرنامج يبدأ من `main`.' if not prev else say(prev, cur, meta, lines, ex, k == len(raw) - 1, state),
         })
-    return {'title': meta['title'], 'src': meta['src'], 'code': lines, 'steps': steps}
+    # one tap for a whole lap, or for a whole call when there is no loop
+    laps_of = [i for i, l in enumerate(lines, 1) if re.match(r'\s*(for|while)\b', l)]
+    at = [k for k, st in enumerate(steps) if st['x'] in laps_of]
+    jump = why.jump('اللفة الجاية', at, len(steps)) or why.jump('السطر الجاي في main', [k for k, st in enumerate(steps) if k and len(st['fs']) == 1], len(steps))
+    return {'title': meta['title'], 'src': meta['src'], 'code': lines, 'steps': steps, **jump}
 
 
 def strip_q(q):

@@ -343,7 +343,7 @@ function objHTML(o, p) {
   }).join('') : '<div class="of none" dir="rtl">(ما فيه attributes)</div>';
   return `<div class="obj">${rows}</div>`;
 }
-const STEPBAR = `<div class="foot2"><div class="say md"></div><div class="ctl"><div class="g"><button class="btn" data-m="reset">من البداية</button><button class="btn" data-m="prev" aria-label="الخطوة السابقة">${IC.prev} السابق</button></div><span class="cnt"></span><div class="g"><button class="btn pri" data-m="next" aria-label="الخطوة التالية">التالي ${IC.next}</button><button class="btn" data-m="end">للآخر</button></div></div></div>`;
+const STEPBAR = `<div class="foot2"><div class="say md"></div><div class="ctl"><div class="g"><button class="btn" data-m="reset">من البداية</button><button class="btn" data-m="prev" aria-label="الخطوة السابقة">${IC.prev} السابق</button></div><span class="cnt"></span><div class="g"><button class="btn pri" data-m="next" aria-label="الخطوة التالية">التالي ${IC.next}</button><button class="btn" data-m="jump" hidden></button><button class="btn" data-m="end">للآخر</button></div></div></div>`;
 // a long line wraps under itself, so nothing is cut off at the edge of the panel
 const codeLine = (l, inner) => { const n = l.match(/^ */)[0].length + 4; return `<span class="tx" style="padding-left:${n}ch;text-indent:-${n}ch">${inner || ' '}</span>`; };
 // the running line is always inside the panel
@@ -366,15 +366,17 @@ const settle = host => {
   window.scrollTo(0, from);
   window.scrollTo({top: to, behavior: 'smooth'});
 };
-function stepper(host, n, draw) {
+function stepper(host, n, draw, jump) {
   let k = 0;
+  if (jump) { const b = $('[data-m="jump"]', host); b.innerHTML = esc(jump.t).replace('main', '<code>main</code>'); b.hidden = false; }
   const show = () => {
     draw(k);
     $('.cnt', host).textContent = `${k + 1} / ${n}`;
     ['prev', 'reset'].forEach(m => { $(`[data-m="${m}"]`, host).disabled = k === 0; });
-    ['next', 'end'].forEach(m => { $(`[data-m="${m}"]`, host).disabled = k === n - 1; });
+    ['next', 'jump', 'end'].forEach(m => { $(`[data-m="${m}"]`, host).disabled = k === n - 1; });
   };
-  const go = m => { k = {next: Math.min(n - 1, k + 1), prev: Math.max(0, k - 1), reset: 0, end: n - 1}[m]; show(); settle(host); };
+  const far = () => { const j = jump && jump.at.find(x => x > k); return j === undefined ? n - 1 : j; };
+  const go = m => { k = {next: Math.min(n - 1, k + 1), prev: Math.max(0, k - 1), reset: 0, end: n - 1, jump: far()}[m]; show(); settle(host); };
   $('.ctl', host).addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.m); });
   $('.lab', host).addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { go('next'); e.preventDefault(); } else if (e.key === 'ArrowRight') { go('prev'); e.preventDefault(); } });
   show();
@@ -439,7 +441,7 @@ function roomsLab(id, host) {
         : f.ck === 'member' ? `غرفة الدالة <code dir="ltr">${esc(f.sh)}()</code><span class="onx">شغالة على <code dir="ltr">${esc(f.on)}</code></span>`
         : `غرفة الدالة <code dir="ltr">${esc(f.fn)}</code>`;
       const empty = f.ck ? '(ما فيها متغيرات خاصة. الـattributes في صندوق الـobject)' : '(ما فيها متغيرات للحين)';
-      h += `<div class="room ${cls} ${cur}"><div class="rt">${title}</div><div class="vars">${f.vs.length ? f.vs.map(v => varBox(v, f.inst + ':' + v.n, prev, i === step.fs.length - 1 ? null : act)).join('') : `<span class="mute small">${empty}</span>`}</div></div>`;
+      h += `<div class="room ${cls} ${cur}"><div class="rt">${title}</div><div class="vars">${f.vs.length ? f.vs.map(v => varBox(v, f.inst + ':' + v.n, prev, i === step.fs.length - 1 ? null : act)).join('') : `<span class="mute small" dir="rtl">${empty}</span>`}</div></div>`;
     });
     const before = k ? L.steps[k - 1].out : '';
     const o = step.out || '';
@@ -448,7 +450,7 @@ function roomsLab(id, host) {
     $('.say', host).innerHTML = md(step.say);
     st.innerHTML = h;
   }
-  stepper(host, L.steps.length, i => { k = i; draw(); });
+  stepper(host, L.steps.length, i => { k = i; draw(); }, L.jump);
 }
 
 /* ---------- loop lab: the running part lights up and the trace table fills ---------- */
@@ -497,7 +499,7 @@ function lapsLab(id, host) {
     const w = $('.ltw', st); w.scrollTop = w.scrollHeight;
     $('.say', host).innerHTML = md(s.say);
   }
-  stepper(host, L.steps.length, draw);
+  stepper(host, L.steps.length, draw, L.jump);
 }
 
 /* ---------- worked example: an exam question becomes a program, one phrase at a time ---------- */
@@ -603,6 +605,7 @@ function blockHTML(b) {
   if (kind === 'anatomy') return `<div class="anat" dir="ltr"><div class="hd"><div class="ah">${b[1].map(([c, l]) => `<div class="ap"><code>${esc(c)}</code><span dir="rtl">${esc(l)}</span></div>`).join('')}</div>${b[2] ? '<div class="abr" dir="rtl">الترويسة (header)</div>' : ''}</div>${b[2] ? `<div class="ab"><code>{ ... }</code><span dir="rtl">${esc(b[2])} (body)</span></div>` : ''}</div>`;
   if (kind === 'code') return (b[2] ? `<div class="cap">${esc(b[2])}</div>` : '') + codeBlock(b[1]) + (b[3] != null ? `<div class="outp">${esc(b[3])}</div>` : '');
   if (kind === 'table') return `<div class="scroll"><table class="t"><thead><tr>${b[1].map(h => `<th>${md(h)}</th>`).join('')}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(c => `<td class="md">${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  if (kind === 'side') return `<div class="sidew"><div class="side">${b.slice(1).map(x => `<div>${blockHTML(x)}</div>`).join('')}</div></div>`;
   if (kind === 'q') return `<div class="inq" data-q="${b[1]}"></div>`;
   if (kind === 'lab') return `<div class="slot" data-k="${b[1]}" data-a="${esc(JSON.stringify(b[2]))}"></div>`;
   return '';

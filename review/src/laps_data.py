@@ -7,9 +7,18 @@ cols   the table, left to right in the order things happen:
 arr    arrays drawn as cells, each with the variables that point at a cell
 fast   show a for line's update and its test as one step (for long programs)
 until  stop when this line is reached (the lines from there on only print)
+notes  an extra word, shown the first time that line runs
 stdin  what the user types
 """
 from qlib import QUESTIONS
+
+SORT = {
+    'index_min = current;': 'نفرض إن الأصغر في أول خانة باقية.',
+    'index_min = i;': 'لقينا أصغر منه، فحفظنا مكانه.',
+    'temp = x[index_min];': 'نحفظ الأصغر عشان ما يضيع.',
+    'x[index_min] = x[current];': 'اللي كان في الأول راح مكان الأصغر.',
+    'x[current] = temp;': 'والأصغر صار في مكانه. كذا تم التبديل.',
+}
 
 LAPS = {
  'lap_for': dict(
@@ -55,7 +64,7 @@ LAPS = {
  'lap_sort': dict(
      title='ترتيب `74 45 83 16`', src='المصفوفات ش28 لين 33',
      code='int x[4] = {74, 45, 83, 16};\nint current, i, index_min, temp;\nfor (current = 0; current < 3; current++) {\n    index_min = current;\n    for (i = current + 1; i < 4; i++)\n        if (x[i] < x[index_min])\n            index_min = i;\n    temp = x[index_min];\n    x[index_min] = x[current];\n    x[current] = temp;\n}',
-     cols=['current', 'i', '?6', 'index_min', 'temp'], arr={'x': ['current', 'index_min', 'i']}, fast=True),
+     cols=['current', 'i', '?6', 'index_min', 'temp'], arr={'x': ['current', 'index_min', 'i']}, fast=True, notes=SORT),
  'lap_count': dict(
      title='مصفوفة عدّادات', src='المصفوفات ش41 لين 43',
      code='int a[6] = {2, 0, 2, 3, 2, 0}, i;\nint c[4] = {0, 0, 0, 0};\nfor (i = 0; i < 6; i++)\n    c[a[i]]++;',
@@ -85,7 +94,7 @@ _Q = {
  'a3_q2': dict(cols=['i', 'found', '?4', '?5', 'out'], arr={'a': ['i']}),
  'a4_q2': dict(cols=['i', '?3', '?4', 'max'], arr={'a': ['i']}, fast=True),
  'a4_q3': dict(cols=['i', '?3', '?4', 'max', 'sub'], arr={'a': ['i', 'sub']}, fast=True),
- 'a5_q2': dict(cols=['current', 'i', '?6', 'index_min', 'temp'], arr={'x': ['current', 'index_min', 'i']}, fast=True),
+ 'a5_q2': dict(cols=['current', 'i', '?6', 'index_min', 'temp'], arr={'x': ['current', 'index_min', 'i']}, fast=True, notes=SORT),
  'a6_q1': dict(cols=['i', '?5'], arr={'a': ['i'], 'c': []}, fast=True, until=7),
  'ab6': dict(cols=['i', '?3', 'j', '?4', '?5', 'n'], arr={'a': ['i', 'j']}, fast=True),
  'm34': dict(cols=['i', '?2', '?3', '?5', 's'], fast=True),

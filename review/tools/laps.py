@@ -2,12 +2,13 @@
 
 The run itself comes from gdb (tools/trace.py): which line ran, what every variable
 held after it, what was printed. This file only splits a loop's line into its parts
-(start, test, update), says in Arabic what happened, and fills the trace table.
-Every test is also worked out here from the values, and the build stops if that
-disagrees with where the program really went.
+(start, test, update), says in Arabic what happened and why (tools/why.py), and fills
+the trace table. Every test and every calculation is worked out again from the values,
+and the build stops if that disagrees with what the program really did.
 """
 import json, os, re
 
+import why
 from trace import trace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,7 +17,6 @@ HEAD = '#include <iostream>\nusing namespace std;\nint main() {\n'
 SHIFT = HEAD.count('\n')
 
 NAME = r'[A-Za-z_]\w*'
-WORDS = {'true', 'false', 'int', 'float', 'double', 'char', 'bool', 'if', 'else', 'while', 'for'}
 
 
 def run(lid, meta):
@@ -109,37 +109,20 @@ def shown(v):
     return v
 
 
-def filled(expr, env):
-    """The expression with every variable replaced by its value now."""
-    def cell(m):
-        arr, idx = env.get(m.group(1)), m.group(2)
-        n = idx if idx.isdigit() else shown(env[idx]) if idx in env else None
-        if n is None:
-            i2 = re.sub(NAME, lambda x: shown(env[x.group(0)]), idx)
-            n = str(eval(i2, {'__builtins__': {}}))  # noqa: S307 (our own index expressions)
-        return arr[int(n)] if isinstance(arr, list) and 0 <= int(n) < len(arr) else m.group(0)
-    s = re.sub(r'(%s)\[([^\[\]]+)\]' % NAME, cell, expr)
-    return re.sub(r"'.'|%s" % NAME, lambda m: m.group(0) if m.group(0) in WORDS or m.group(0) not in env else shown(env[m.group(0)]), s)
+def seen(env):
+    """The same values, the way why.py takes them."""
+    return {n: ('array', v) if isinstance(v, list) else v for n, v in env.items()}
 
 
-def truth(text):
-    """The value of a filled-in test, or None when it is not plain arithmetic."""
-    s = text.replace('&&', ' and ').replace('||', ' or ').replace('true', 'True').replace('false', 'False')
-    s = re.sub(r'!(?!=)', ' not ', s)
-    s = re.sub(r'(?<!/)/(?!/)', '//', s)
-    if '؟' in s or re.search(r"[A-Za-z_]", re.sub(r"\b(and|or|not|True|False)\b|'.'", '', s)):
-        return None
-    return bool(eval(s, {'__builtins__': {}}))  # noqa: S307
-
-
-def after(expr, env):
-    """(name, new value) of an update such as i++ or i = i + 2."""
-    e = expr.strip()
-    m = re.match(r'^(%s)\s*(\+\+|--)$' % NAME, e)
-    if m:
-        return m.group(1), str(int(shown(env[m.group(1)])) + (1 if m.group(2) == '++' else -1))
-    m = re.match(r'^(?:int\s+)?(%s)\s*=\s*(.+)$' % NAME, e)
-    return m.group(1), str(int(eval(filled(m.group(2), env), {'__builtins__': {}})))  # noqa: S307
+def judged(lid, x, text, env, inside, nx):
+    """The test in words. It has to agree with where the program went."""
+    try:
+        true, said = why.test(text, seen(env))
+    except why.Unknown as e:
+        raise SystemExit('%s line %d: cannot work out %s (%s)' % (lid, x, text, e))
+    if true != inside:
+        raise SystemExit('%s line %d: %s is %s but the program went to %d' % (lid, x, said, true, nx))
+    return said + '، '
 
 
 def label(lines, n):
@@ -170,6 +153,7 @@ def build(lid, meta):
     fast, until, cols = meta.get('fast'), meta.get('until'), meta['cols']
     arrs = meta.get('arr') or {}
     known, steps, active = {}, [], set()
+    notes = why.lines_of(lid, lines, meta.get('notes'))
 
     def around(n):
         """The nearest loop or switch that holds line n."""
@@ -179,8 +163,8 @@ def build(lid, meta):
     def leaves(n):
         """Which loop a failed test on line n ends."""
         if not any(a <= n <= b and kinds[i][0] in ('for', 'while', 'dowhile') for i, (a, b) in spans.items() if i != n):
-            return 'خطأ، فيطلع من اللوب.'
-        return 'خطأ، فيطلع من اللوب الداخلي.'
+            return 'فيطلع من اللوب.'
+        return 'فيطلع من اللوب الداخلي.'
 
     def write(env, cond=None, out=None, force=()):
         w = []
@@ -218,18 +202,15 @@ def build(lid, meta):
             part = 'upd' if x in active else 'init'
             a, b = rg[part]
             expr = text[a:b]
-            var, val = after(expr, old)
+            w = why.work(expr, seen(old))[0]
+            var, val = w['name'], why.show(w['val'])
             if var in env and env[var][1] is not None and env[var][1] != val:
                 raise SystemExit('%s line %d: %s should be %s, gdb says %s' % (lid, x, var, val, env[var][1]))
             mid = dict(old)
             mid[var] = ('int', val)
             env.setdefault(var, mid[var])
-            cond = text[rg['cond'][0]:rg['cond'][1]]
-            f = filled(cond, mid)
-            if truth(f) is not None and truth(f) != inside:
-                raise SystemExit('%s line %d: %s is %s but the program went to %d' % (lid, x, f, truth(f), nx))
-            s1 = ('البداية: `%s = %s`. تنفذ مرة وحدة بس.' % (var, val)) if part == 'init' else 'التحديث: `%s`، فصارت %s = %s.' % (expr, var, val)
-            s2 = 'الشرط: `%s` %s' % (f, 'صح، فيدخل.' if inside else leaves(x))
+            s1 = ('البداية: `%s = %s`. تنفذ مرة وحدة بس.' % (var, val)) if part == 'init' else 'التحديث: %s.' % why.tell(w, val) if w['how'] == 'calc' else 'التحديث: `%s`، فصارت %s = %s.' % (expr, var, val)
+            s2 = judged(lid, x, text[rg['cond'][0]:rg['cond'][1]], mid, inside, nx) + ('فيدخل.' if inside else leaves(x))
             if fast:
                 w = write(mid, force=(var,)) + write({}, cond=(x, inside))
                 add(x, [list(rg[part]), list(rg['cond'])], mid, s1.replace(' تنفذ مرة وحدة بس.', '') + ' ' + s2, w, prev['out'], nx)
@@ -238,20 +219,17 @@ def build(lid, meta):
                 add(x, [list(rg['cond'])], mid, s2, write({}, cond=(x, inside)), prev['out'], nx)
             (active.add if inside else active.discard)(x)
         elif kind in ('while', 'dowhile', 'if'):
-            f = filled(text[rg['cond'][0]:rg['cond'][1]], old)
-            if truth(f) is not None and truth(f) != inside:
-                raise SystemExit('%s line %d: %s is %s but the program went to %d' % (lid, x, f, truth(f), nx))
             if kind == 'if':
                 end = spans[x][1]
                 other = end < len(lines) and lines[end].strip().startswith('else')
-                s = 'صح، فينفذ اللي تحته.' if inside else 'خطأ، فيروح للـelse.' if other else 'خطأ، فينطّ اللي تحته.'
+                s = 'فينفذ اللي تحته.' if inside else 'فيروح للـ`else`.' if other else 'فينطّ اللي تحته.'
             elif kind == 'while':
-                s = 'صح، فيدخل.' if inside else leaves(x)
+                s = 'فيدخل.' if inside else leaves(x)
             else:
-                s = 'صح، فيرجع يعيد من `do`.' if inside else 'خطأ، فيطلع من اللوب.'
-            add(x, [list(rg['cond'])], env, 'الشرط: `%s` %s' % (f, s), write(env, cond=(x, inside)), cur['out'], nx)
+                s = 'فيرجع يعيد من `do`.' if inside else 'فيطلع من اللوب.'
+            add(x, [list(rg['cond'])], env, judged(lid, x, text[rg['cond'][0]:rg['cond'][1]], old, inside, nx) + s, write(env, cond=(x, inside)), cur['out'], nx)
         elif kind == 'switch':
-            v = filled(text[rg['cond'][0]:rg['cond'][1]], old)
+            v = why.show(why.ev(why.parse(text[rg['cond'][0]:rg['cond'][1]]), seen(old))[0])
             got = label(lines, nx)
             hit = next((g for g in got if g == 'case ' + v), 'default' if 'default' in got else None)
             s = 'لقى `%s`.' % hit if hit and hit != 'default' else 'ما فيه `case %s`، فيروح لـ`default`.' % v if hit else 'ما طابق شي.'
@@ -272,30 +250,64 @@ def build(lid, meta):
                     active.discard(home)
                     say.append('`break`: يطلع من اللوب كله.' if not any(a <= home <= b and kinds[i][0] in ('for', 'while') for i, (a, b) in spans.items() if i != home) else '`break`: يطلع من اللوب الداخلي بس. الخارجي مستمر.')
             else:
-                ch = []
+                ch, told = [], set()
+                def has(name):
+                    m = re.match(r'(%s)\[(\d+)\]$' % NAME, name)
+                    return ('array', env[m.group(1)][int(m.group(2))]) if m else env.get(name, (None, None))
+                last = {}
+                for w in why.work(t, seen(old)):
+                    last[w['name']] = w
+                for w in last.values():
+                    kind_, now = has(w['name'])
+                    if not why.same(w['val'], kind_, now):
+                        raise SystemExit('%s line %d: %s should be %s, gdb says %s' % (lid, x, w['name'], why.show(w['val']), now))
+                    was = seen(old).get(w['name'].split('[')[0])
+                    was = was and (was[1][int(w['name'].split('[')[1][:-1])] if '[' in w['name'] else was[1])
+                    now = why.show(why.cellv(now)) if kind_ == 'array' else shown((kind_, now))
+                    say_w = why.tell(w, now if w['how'] == 'calc' else why.quoted(now)) if w['how'] != 'set' or was != now else '`%s` باقية %s' % (w['name'], now)
+                    if re.match(r'(int|float|double|char|bool)\b', t) and w['how'] == 'set':
+                        say_w = '`%s = %s`' % (w['name'], now)
+                    if w['via']:
+                        say_w = '`%s` هي %s، فـ' % w['via'][0] + say_w
+                    if w['how'] == 'copy' and was == has(w['name'])[1]:
+                        say_w += ' (نفس قيمتها، فما تغيّر شي)'
+                    ch.append(say_w)
+                    told.add(w['name'])
                 for n, v in env.items():
                     o = old.get(n)
                     if isinstance(v, list):
                         if isinstance(o, list) and any(o_ is not None for o_ in o):
-                            ch += ['`%s[%d]` صارت %s' % (n, i, b) for i, (a, b) in enumerate(zip(o, v)) if a != b]
+                            ch += ['`%s[%d]` صارت %s' % (n, i, b) for i, (a, b) in enumerate(zip(o, v)) if a != b and '%s[%d]' % (n, i) not in told]
                         elif any(b is not None for b in v):
-                            ch += ['`%s[%d]` صارت %s' % (n, i, b) for i, b in enumerate(v) if b is not None] if isinstance(o, list) and '{' not in t else ['انحجزت `%s` بقيمها' % n]
+                            ch += ['`%s[%d]` صارت %s' % (n, i, b) for i, b in enumerate(v) if b is not None and '%s[%d]' % (n, i) not in told] if isinstance(o, list) and '{' not in t else ['انحجزت `%s` بقيمها' % n]
+                    elif n in told:
+                        continue
                     elif v[1] is not None and (o is None or o[1] != v[1]):
-                        ch.append('`%s` %s %s' % (n, '=' if re.match(r'(int|float|double|char|bool)\b', t) else 'صارت', shown(v)))
+                        ch.append(('`%s = %s`' if re.match(r'(int|float|double|char|bool)\b', t) else '`%s` صارت %s') % (n, shown(v)))
                     elif n in force:
                         ch.append('`%s` باقية %s' % (n, shown(v)))
+                put = why.printed(t, seen(old)) if new.strip() else None
+                if put and put[0] in ('pre', 'post'):
+                    ch = []
                 if t.startswith('cin') and ch:
                     say.append('قرا من المستخدم: ' + '، '.join(ch) + '.')
                 elif ch:
                     say.append('، '.join(ch) + '.')
+                ink = '`%s`' % new.strip().replace('\n', '⏎')
                 if new == '\n':
                     say.append('ينزل سطر جديد.')
+                elif new and put:
+                    say.append({'cell': '`%s` هي %s، فينطبع %s' % (put[1], why.quoted(put[2]), ink), 'calc': '`%s = %s`، فينطبع %s' % (put[1], put[2], ink),
+                                'pre': '`%s` زادت أول وصارت %s، وبعدها انطبعت: %s' % (put[1], put[2], ink),
+                                'post': 'انطبعت القديمة %s أول، وبعدها `%s` زادت وصارت %s' % (ink, put[1], put[2])}[put[0]] + '.')
                 elif new:
-                    say.append('ينطبع `%s`' % new.strip().replace('\n', '⏎'))
+                    say.append('ينطبع %s.' % ink)
             if not say and '=' in t:
                 say.append('نفس القيمة، فما يتغيّر شي.')
             if not say:                           # a declaration without a value
                 continue
+            if x in notes:
+                say.append(notes.pop(x))
             add(x, [], env, ' '.join(say), write(env, out=new.replace('\n', '⏎').strip() or None, force=force), cur['out'], nx)
     last = steps[-1]
     last['say'] += ' **خلص.**'
@@ -303,5 +315,10 @@ def build(lid, meta):
     if not until and last['out'] != data['plain_out']:
         raise SystemExit('%s: the lab ends with %r, the program prints %r' % (lid, last['out'], data['plain_out']))
     head = [c if c[0] != '?' else lines[int(c[1:]) - 1][slice(*kinds[int(c[1:])][1]['cond'])] for c in cols]
-    return {'kind': 'laps', 'title': meta['title'], 'src': meta['src'], 'code': lines, 'steps': steps,
+    # one tap for a whole lap of the outer loop
+    loops = [i for i, (k, _) in kinds.items() if k in ('for', 'while', 'dowhile') and not any(
+        a <= i <= b and kinds[o][0] in ('for', 'while', 'dowhile') for o, (a, b) in spans.items() if o != i)]
+    tests = {i: list(kinds[i][1]['cond']) for i in loops}
+    jump = why.jump('اللفة الجاية', [k for k, s in enumerate(steps) if s['x'] in tests and tests[s['x']] in s['r']], len(steps))
+    return {'kind': 'laps', 'title': meta['title'], 'src': meta['src'], 'code': lines, 'steps': steps, **jump,
             'cols': [[h, 'o' if c == 'out' else 'c' if c[0] == '?' else 'v'] for h, c in zip(head, cols)], 'in': meta.get('stdin') or ''}

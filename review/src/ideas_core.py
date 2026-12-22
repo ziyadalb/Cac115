@@ -12,12 +12,14 @@ one or two short sentences, and something to look at. Block kinds:
   ('fig', kind, data)                 cells | film | flow | slots | cards | wall (see app.js)
   ('ol', [text, ...])                 numbered steps
   ('table', head, rows) ('rule', text) ('trap', text)
+  ('side', code block, table block)   a program beside the table that traces it
   ('foot', text) ('xnote', text)      small print; xnote = used in exams but not in the slides
-  ('lab', kind, arg)                  str | rooms | laps | numline | chars
+  ('lab', kind, arg)                  str | rooms | laps | solve | numline | chars
   ('anatomy', [(code, label)], body)  labelled parts (body None: no header/body line)
   ('uml', name, attrs, funcs) ('q', question_id)
 Text markup: `code`, **bold**.
 """
+from qlib import QUESTIONS
 
 IDEAS = [
 # ───────────────────────────── قبل تبدأ ─────────────────────────────
@@ -157,8 +159,9 @@ IDEAS = [
   ('trap', 'لا تكتب `\'A\' <= c <= \'Z\'`. هذا الشرط دايم صح. لازم `&&`.'),
 
   ('step', 'كيف تحلها على الورقة'),
-  ('p', 'سوّ جدول: سطر لكل حرف، وآخر عمود للعداد. هذا حل سؤال HappyDay:'),
-  ('table', ['i', 'الحرف', 'وين يروح', 'n'], [
+  ('p', 'سوّ جدول: سطر لكل حرف، وآخر عمود للعداد. هذا سؤال HappyDay وحله:'),
+  ('side', ('code', 'int n = 0, i;\nstring str = "HappyDay";\nfor (i = 0; i < str.length(); i++) {\n    if (islower(str[i]))\n        n++;\n    else {\n        if (\'A\' <= str[i] && str[i] <= \'D\')\n            n = n + 2;\n        else\n            n--;\n    }\n}\ncout << n;', None, None),
+   ('table', ['i', 'الحرف', 'وين يروح', 'n'], [
      ['0', '`H`', 'كبير، بس مو بين A و D: `n--`', '-1'],
      ['1', '`a`', 'صغير: `n++`', '0'],
      ['2', '`p`', 'صغير: `n++`', '1'],
@@ -167,7 +170,7 @@ IDEAS = [
      ['5', '`D`', 'كبير وبين A و D: `n = n + 2`', '5'],
      ['6', '`a`', 'صغير: `n++`', '6'],
      ['7', '`y`', 'صغير: `n++`', '7'],
-  ]),
+  ])),
   ('p', 'الجواب آخر رقم في العمود: **7**.'),
  ],
  'quick': ['sb4', 's4_q2', 's4_q3'],
@@ -436,6 +439,15 @@ IDEAS = [
 
   ('step', 'كيف تحلها على الورقة'),
   ('ol', ['سوّ عمود لكل متغير في main.', 'لما تنادي دالة، سوّ أعمدة جديدة لباراميتراتها، وانسخ فيها القيم.', 'اشتغل على أعمدتها لين تخلص، وبعدها اشطبها وارجع لـmain.']),
+  ('p', 'مثال محلول:'),
+  ('side', ('code', 'int f(int n) {\n    n = n + 2;\n    return n * 10;\n}\nint main() {\n    int a = 3, b = 1;\n    b = f(a);\n    cout << a << " " << b;\n}', None, '3 50'),
+   ('table', ['السطر', '`a`', '`b`', '`n` حقت f'], [
+     ['`int a = 3, b = 1;`', '3', '1', ''],
+     ['`b = f(a);` ينادي f', '3', '1', '**3** نسخة من a'],
+     ['`n = n + 2;`', '3', '1', '**5**'],
+     ['`return n * 10;` يرجّع 50', '3', '**50**', 'اشطبه'],
+  ])),
+  ('p', '`a` باقية 3، لأن `n` نسخة منها. واللي وصل main هو الـ50، لأننا حفظناه في `b`.'),
  ],
  'quick': ['f7_q1', 'f7_q2'],
 },
@@ -514,13 +526,15 @@ IDEAS = [
 
   ('step', 'كيف تحلها على الورقة'),
   ('ol', ['عمود لكل متغير عام، وعمود لكل متغير في main.', 'لما تنادي دالة، زد أعمدة لباراميتراتها ومحلياتها.', 'أي اسم له عمود في الدالة، غيّره هناك. وإلا غيّر العام.', 'خلصت الدالة؟ اشطب أعمدتها.']),
-  ('table', ['السطر', '`a` العامة', '`i`', '`a` حقت f1'], [
+  ('p', 'هذا سؤال 36: قيمة `a` العامة بعد كل سطر؟'),
+  ('side', ('code', QUESTIONS['f10_q1']['code'], None, None),
+   ('table', ['السطر', '`a` العامة', '`i`', '`a` حقت f1'], [
      ['البداية', '3', '', ''],
      ['8: `f2();`', '**0**', '', ''],
      ['11: `f1(a);`', '**0**', '0', '0 ثم 1'],
      ['11: `f1(a);`', '**0**', '1', '0 ثم 1'],
      ['13: `a = a + 2;`', '**2**', '', ''],
-  ]),
+  ])),
   ('p', 'الجواب: **0 و 0 و 0 و 2**.'),
  ],
  'quick': ['f10_q1v', 'f10_q2', 'f10_q3'],

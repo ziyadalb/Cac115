@@ -146,6 +146,9 @@ table.t th,table.t td{border-bottom:1px solid var(--line);padding:10px 8px;text-
 table.t th{font-size:14px;color:var(--mute);font-weight:500}
 table.t td code{white-space:pre-wrap}
 table.t tr:last-child td{border-bottom:0}
+/* a program and the table that traces it, on the same screen */
+.sidew{container-type:inline-size;margin:14px 0}.side{display:grid;gap:4px 20px}.side>div{min-width:0}
+@container (min-width:640px){.side{grid-template-columns:auto minmax(0,1fr);align-items:start}.side table.t{margin:0;font-size:15.5px}.side table.t th,.side table.t td{padding:9px 6px}.side pre.code{margin-top:0}}
 /* code */
 pre.code{margin:14px 0;background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:14px 18px;font:15px/1.7 var(--f-mono);direction:ltr;text-align:left;overflow-x:auto;-webkit-overflow-scrolling:touch;tab-size:4}
 .k{color:var(--k)}.t.t0,span.t{color:var(--t)}span.s{color:var(--s)}span.n{color:var(--n)}span.c{color:var(--cm);font-style:italic}span.p{color:var(--p)}span.l{color:var(--l)}
@@ -343,7 +346,7 @@ pre.code{margin:14px 0;background:var(--code-bg);color:var(--code-ink);border-ra
 .say{font-size:16px;line-height:1.8;padding:10px 0;min-height:3.9em}
 .ctl{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .ctl .g{display:flex;gap:8px}
-@container (max-width:520px){.ctl [data-m=reset],.ctl [data-m=end]{display:none}}
+@container (max-width:520px){.ctl [data-m=reset],.ctl [data-m=end]{display:none}.ctl .btn{padding-inline:9px;font-size:15px;gap:3px}.ctl .g{gap:6px}}
 .cnt{font:15px var(--f-mono);color:var(--mute);direction:ltr}
 .legd{padding:0 18px 14px;font-size:14px;color:var(--mute)}.legd summary{cursor:pointer;min-height:32px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 0}
