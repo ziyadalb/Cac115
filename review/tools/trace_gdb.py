@@ -264,7 +264,7 @@ class RetBP(gdb.FinishBreakpoint):
         pass
 
 gdb.execute('break main')
-gdb.execute('run > ' + OUT)
+gdb.execute('run < %s > %s' % (CFG['in'], OUT))
 steps = []
 watched = set()
 last_newest = None

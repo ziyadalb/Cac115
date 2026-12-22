@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Misconception names, glossary, lab titles and notes, traps, reference.
 
-The explanation itself is in ideas_core.py (strings, functions) and ideas_oop.py (classes).
+The explanation itself is in ideas_loops.py, ideas_arrays.py, ideas_core.py (before you
+start, strings, functions) and ideas_oop.py (classes).
 Text uses a tiny markup: `code` for inline code, **bold** for emphasis.
 """
 
@@ -14,7 +15,7 @@ TAGS = {
     'char_num':    ('ينسى إن الحرف في الحساب يصير رقم', 's2'),
     'concat_lr':   ('ينسى إن + يمشي من اليسار', 's3'),
     'concat_space':('يحسب + تحط مسافة من عندها', 's3'),
-    'loop_bound':  ('يغلط في حد اللوب (< و <=)', 's4'),
+    'loop_bound':  ('يغلط في حد اللوب (< و <=)', 'r2'),
     'loop_order':  ('يغلط في ترتيب البناء (قدام أو ورا)', 's4'),
     'else_branch': ('ينسى إن اللي مو حرف يروح للـelse', 's4'),
     'substr_end':  ('يحسب رقم substr الثاني مكان نهاية', 's5'),
@@ -212,11 +213,18 @@ REFERENCE = [
  ]),
 ]
 
-# ───────────────────────────── الكلاسات (OOP) ─────────────────────────────
+# ───────────────────────────── the other chapters, in the order they are studied ─────────────────────────────
+from lessons_loops import TAGS_LOOPS, GLOSSARY_LOOPS, TRAPS_LOOPS, REFERENCE_LOOPS  # noqa: E402
+from lessons_arrays import TAGS_ARRAYS, GLOSSARY_ARRAYS, TRAPS_ARRAYS, REFERENCE_ARRAYS  # noqa: E402
 from lessons_oop import TAGS_OOP, GLOSSARY_OOP, TRAPS_OOP, REFERENCE_OOP  # noqa: E402
+from ideas_loops import IDEAS_LOOPS  # noqa: E402
+from ideas_arrays import IDEAS_ARRAYS  # noqa: E402
 from ideas_oop import IDEAS_OOP  # noqa: E402
+TAGS.update(TAGS_LOOPS)
+TAGS.update(TAGS_ARRAYS)
 TAGS.update(TAGS_OOP)
-GLOSSARY += GLOSSARY_OOP
-IDEAS += IDEAS_OOP
-TRAPS += TRAPS_OOP
-REFERENCE.append(REFERENCE_OOP)
+GLOSSARY = GLOSSARY_LOOPS + GLOSSARY_ARRAYS + GLOSSARY + GLOSSARY_OOP
+IDEAS = IDEAS[:1] + IDEAS_LOOPS + IDEAS_ARRAYS + IDEAS[1:] + IDEAS_OOP          # IDEAS[0] is "before you start"
+_pre = [t for t in TRAPS if t[0] == 'pre']
+TRAPS = _pre + TRAPS_LOOPS + TRAPS_ARRAYS + [t for t in TRAPS if t[0] != 'pre'] + TRAPS_OOP
+REFERENCE = [REFERENCE_LOOPS, REFERENCE_ARRAYS] + REFERENCE + [REFERENCE_OOP]

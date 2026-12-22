@@ -11,11 +11,14 @@ const md = t => esc(t).split(/(`[^`]+`)/).map(p => p.length > 1 && p[0] === '`' 
 const AR = /[؀-ۿ]/;
 const LEVEL = {1: 'سهل', 2: 'متوسط', 3: 'صعب'};
 const KIND = {mcq: 'اختيار', trace: 'تتبع', table: 'جدول تتبع', write: 'كتابة', fill: 'أكمل السطر'};
-const CH = {pre: 'قبل تبدأ', str: 'النصوص', fn: 'الدوال', oop: 'الكلاسات'};
+// chapters in study order: [ideas' ch, name, name in English, practice bank]
+const CHAPS = [['lp', 'التكرار', 'Loops', 'lbank'], ['arr', 'المصفوفات', 'Arrays', 'abank'], ['str', 'النصوص', 'Strings', 'sbank'], ['fn', 'الدوال', 'Functions', 'fbank'], ['oop', 'الكلاسات', 'OOP', 'obank']];
+const CH = {pre: 'قبل تبدأ', ...Object.fromEntries(CHAPS.map(c => [c[0], c[1]]))};
+const BANKS = CHAPS.map(c => c[3]);
 const IDEA = Object.fromEntries(D.ideas.map(i => [i.id, i]));
-const SEQ = ['pre', ...D.ideas.filter(i => i.ch === 'str').map(i => i.id), 'sbank', ...D.ideas.filter(i => i.ch === 'fn').map(i => i.id), 'fbank', ...D.ideas.filter(i => i.ch === 'oop').map(i => i.id), 'obank', 'mixed', 'mock', 'traps'];
-const PAGE = {sbank: 'تدريب النصوص', fbank: 'تدريب الدوال', obank: 'تدريب الكلاسات', mixed: 'أسئلة مدموجة', mock: 'الاختبار التجريبي', traps: 'ورقة الفخاخ', ref: 'المرجع', words: 'القاموس', mistakes: 'أغلاطي', practice: 'أعد اللي غلطت فيه', home: 'الرئيسية'};
-const ALLQ = [...new Set([...D.ideas.flatMap(i => [...(i.inq || []), ...i.quick]), ...D.banks.sbank, ...D.banks.fbank, ...D.banks.obank, ...D.banks.mixed])];
+const SEQ = ['pre', ...CHAPS.flatMap(([ch, , , bank]) => [...D.ideas.filter(i => i.ch === ch).map(i => i.id), bank]), 'mixed', 'mock', 'traps'];
+const PAGE = {...Object.fromEntries(CHAPS.map(c => [c[3], 'تدريب ' + c[1]])), mixed: 'أسئلة مدموجة', mock: 'الاختبار التجريبي', traps: 'ورقة الفخاخ', ref: 'المرجع', words: 'القاموس', mistakes: 'أغلاطي', practice: 'أعد اللي غلطت فيه', home: 'الرئيسية'};
+const ALLQ = [...new Set([...D.ideas.flatMap(i => [...(i.inq || []), ...i.quick]), ...BANKS.flatMap(b => D.banks[b]), ...D.banks.mixed])];
 
 /* ---------- state ---------- */
 const KEY = 'csc115-review-v1';
@@ -220,7 +223,7 @@ function card(qid, num, host, mode = 'learn', pre = null) {
       return;
     }
     if (t.dataset.mt) { const m = t.dataset.mt; const on = t.classList.toggle('on'); S.tags[m] = Math.max(0, (S.tags[m] || 0) + (on ? 1 : -1)); save(); return; }
-    if (a === 'lab') { const slot = $('.labslot', el); if (slot.innerHTML) { slot.innerHTML = ''; return; } roomsLab(q.lab, slot); slot.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
+    if (a === 'lab') { const slot = $('.labslot', el); if (slot.innerHTML) { slot.innerHTML = ''; return; } (D.labs[q.lab].kind === 'laps' ? lapsLab : roomsLab)(q.lab, slot); slot.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
   });
   draw();
   return el;
@@ -328,6 +331,20 @@ function objHTML(o, p) {
   }).join('') : '<div class="of none" dir="rtl">(ما فيه attributes)</div>';
   return `<div class="obj">${rows}</div>`;
 }
+const STEPBAR = `<div class="foot2"><div class="say md"></div><div class="ctl"><div class="g"><button class="btn" data-m="reset">من البداية</button><button class="btn" data-m="prev" aria-label="الخطوة السابقة">${IC.prev} السابق</button></div><span class="cnt"></span><div class="g"><button class="btn pri" data-m="next" aria-label="الخطوة التالية">التالي ${IC.next}</button><button class="btn" data-m="end">للآخر</button></div></div></div>`;
+function stepper(host, n, draw) {
+  let k = 0;
+  const show = () => {
+    draw(k);
+    $('.cnt', host).textContent = `${k + 1} / ${n}`;
+    ['prev', 'reset'].forEach(m => { $(`[data-m="${m}"]`, host).disabled = k === 0; });
+    ['next', 'end'].forEach(m => { $(`[data-m="${m}"]`, host).disabled = k === n - 1; });
+  };
+  const go = m => { k = {next: Math.min(n - 1, k + 1), prev: Math.max(0, k - 1), reset: 0, end: n - 1}[m]; show(); };
+  $('.ctl', host).addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.m); });
+  $('.lab', host).addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { go('next'); e.preventDefault(); } else if (e.key === 'ArrowRight') { go('prev'); e.preventDefault(); } });
+  show();
+}
 function roomsLab(id, host) {
   const L = D.labs[id];
   if (!L) return;
@@ -341,8 +358,8 @@ function roomsLab(id, host) {
     has.m ? '<span><i class="sw on"></i>الـobject اللي الدالة شغالة عليه</span>' : '',
     has.cp ? '<span><em class="ptag">نسخة</em>قيمة انتسخت</span>' : '', has.ref ? '<span><em class="ptag ref">عنوان</em>نفس مصفوفة الأصل</span>' : '',
     '<span><em>؟</em>ما لها قيمة للحين</span>'].join('');
-  host.innerHTML = `<div class="lab rooms" tabindex="0"><div class="lh"><b class="md">${md(L.title)}</b><span>${esc(L.src)}</span></div><div class="lb2"><div class="rl"><div class="cpanel"></div><div class="state"></div></div></div><div class="foot2"><div class="say md"></div><div class="ctl"><div class="g"><button class="btn" data-m="reset">من البداية</button><button class="btn" data-m="prev" aria-label="الخطوة السابقة">${IC.prev} السابق</button></div><span class="cnt"></span><div class="g"><button class="btn pri" data-m="next" aria-label="الخطوة التالية">التالي ${IC.next}</button><button class="btn" data-m="end">للآخر</button></div></div></div><details class="legd"><summary>وش تعني الألوان؟</summary><div class="leg">${leg}</div></details></div>`;
-  const box = $('.lab', host), cp = $('.cpanel', host), st = $('.state', host);
+  host.innerHTML = `<div class="lab rooms" tabindex="0"><div class="lh"><b class="md">${md(L.title)}</b><span>${esc(L.src)}</span></div><div class="lb2"><div class="rl"><div class="cpanel"></div><div class="state"></div></div></div>${STEPBAR}<details class="legd"><summary>وش تعني الألوان؟</summary><div class="leg">${leg}</div></details></div>`;
+  const cp = $('.cpanel', host), st = $('.state', host);
   cp.innerHTML = L.code.map((l, i) => `<div class="ln" data-n="${i + 1}"><span class="no">${i + 1}</span><span class="tx">${hl(l) || ' '}</span></div>`).join('');
   function keyMap(step) {
     const m = {};
@@ -396,14 +413,57 @@ function roomsLab(id, host) {
     h += `<div class="con">${esc(o.slice(0, o.length - neu.length))}${neu ? `<span class="new">${esc(neu)}</span>` : ''}</div>`;
     $('.say', host).innerHTML = md(step.say);
     st.innerHTML = h;
-    $('.cnt', host).textContent = `${k + 1} / ${L.steps.length}`;
-    $('[data-m="prev"]', host).disabled = k === 0; $('[data-m="reset"]', host).disabled = k === 0;
-    $('[data-m="next"]', host).disabled = k === L.steps.length - 1; $('[data-m="end"]', host).disabled = k === L.steps.length - 1;
   }
-  const go = m => { if (m === 'next') k = Math.min(L.steps.length - 1, k + 1); else if (m === 'prev') k = Math.max(0, k - 1); else if (m === 'reset') k = 0; else if (m === 'end') k = L.steps.length - 1; draw(); };
-  $('.ctl', host).addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.m); });
-  box.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { go('next'); e.preventDefault(); } else if (e.key === 'ArrowRight') { go('prev'); e.preventDefault(); } });
-  draw();
+  stepper(host, L.steps.length, i => { k = i; draw(); });
+}
+
+/* ---------- loop lab: the running part lights up and the trace table fills ---------- */
+function lapsLab(id, host) {
+  const L = D.labs[id];
+  if (!L) return;
+  host.innerHTML = `<div class="lab laps" tabindex="0"><div class="lh"><b class="md">${md(L.title)}</b><span>${esc(L.src)}</span></div><div class="lb2"><div class="rl"><div class="cpanel"></div><div class="state"></div></div></div>${STEPBAR}</div>`;
+  const cp = $('.cpanel', host), st = $('.state', host);
+  const lit = (t, rs) => {
+    let out = '', at = 0;
+    [...rs].sort((a, b) => a[0] - b[0]).forEach(([a, b]) => { out += hl(t.slice(at, a)) + `<mark>${hl(t.slice(a, b))}</mark>`; at = b; });
+    return out + hl(t.slice(at));
+  };
+  // a new row starts when the next value belongs at or before a cell that is already filled
+  function rowsAt(k) {
+    const rows = [], last = {};
+    L.steps.slice(0, k + 1).forEach((s, j) => s.w.forEach(([c, v]) => {
+      const kind = L.cols[c][1];
+      let r = rows[rows.length - 1];
+      if (!r || r.some((x, i) => x && x.v != null && (i > c || (i === c && kind !== 'o')))) { r = L.cols.map((_, i) => L.cols[i][1] === 'v' && last[i] != null ? {old: last[i]} : null); rows.push(r); }
+      r[c] = {v: r[c] && r[c].v != null ? r[c].v + ' ' + v : v, now: j === k};
+      if (kind === 'v') last[c] = v;
+    }));
+    return rows;
+  }
+  function draw(k) {
+    const s = L.steps[k], p = k ? L.steps[k - 1] : null;
+    cp.innerHTML = L.code.map((l, i) => `<div class="ln ${i + 1 === s.x ? 'ex' : i + 1 === s.nx ? 'nx' : ''}"><span class="no">${i + 1}</span><span class="tx">${(i + 1 === s.x ? lit(l, s.r) : hl(l)) || ' '}</span></div>`).join('');
+    const ex = $('.ln.ex', cp) || $('.ln.nx', cp);
+    if (ex) { const top = ex.offsetTop, h = cp.clientHeight; if (top < cp.scrollTop + 20 || top > cp.scrollTop + h - 40) cp.scrollTop = Math.max(0, top - h / 3); }
+    let h = L.in ? `<div class="typed">المستخدم يكتب: <code dir="ltr">${esc(L.in)}</code></div>` : '';
+    s.a.forEach(([name, items, ptr]) => {
+      const was = p && (p.a.find(x => x[0] === name) || [])[1];
+      h += `<div class="la"><b>${esc(name)}</b><div class="strow">${items.map((v, i) => { const who = Object.keys(ptr).filter(n => ptr[n] === i); return `<div class="cell ${was && was[i] !== v ? 'add' : who.length ? 'hi' : ''}"><div class="v">${esc(v)}</div><div class="i">${i}</div>${who.map(n => `<div class="pt">${esc(n)}</div>`).join('')}</div>`; }).join('')}</div></div>`;
+    });
+    const cell = (x, c) => {
+      const kind = L.cols[c][1];
+      if (!x) return '<td></td>';
+      if (x.v == null) return `<td class="old">${esc(x.old)}</td>`;
+      return `<td class="${x.now ? 'now' : ''} ${kind === 'c' ? (x.v ? 'yes' : 'nope') : ''}">${kind === 'c' ? (x.v ? IC.ok + '<span class="vh">صح</span>' : IC.no + '<span class="vh">خطأ</span>') : esc(x.v)}</td>`;
+    };
+    const rows = rowsAt(k);
+    h += `<div class="ltw"><table class="lt" dir="ltr"><thead><tr>${L.cols.map(([t, kind]) => `<th>${kind === 'o' ? 'ينطبع' : `<code>${esc(t)}</code>`}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).join('') : `<tr>${L.cols.map(() => '<td></td>').join('')}</tr>`}</tbody></table></div>`;
+    if (L.cols.some(c => c[1] === 'o') || L.steps[L.steps.length - 1].out) { const b = p ? p.out : ''; h += `<div class="con">${esc(b)}${s.out.length > b.length ? `<span class="new">${esc(s.out.slice(b.length))}</span>` : ''}</div>`; }
+    st.innerHTML = h;
+    const w = $('.ltw', st); w.scrollTop = w.scrollHeight;
+    $('.say', host).innerHTML = md(s.say);
+  }
+  stepper(host, L.steps.length, draw);
 }
 
 /* ---------- number line ---------- */
@@ -485,7 +545,7 @@ function blockHTML(b) {
   if (kind === 'lab') return `<div class="slot" data-k="${b[1]}" data-a="${esc(JSON.stringify(b[2]))}"></div>`;
   return '';
 }
-const LABS = {str: strLab, rooms: roomsLab, numline: (_, h) => numLab(h), chars: (a, h) => charLab(h, a)};
+const LABS = {str: strLab, rooms: roomsLab, laps: lapsLab, numline: (_, h) => numLab(h), chars: (a, h) => charLab(h, a)};
 function pn(r) {
   const i = SEQ.indexOf(r); if (i < 0) return '';
   const name = x => IDEA[x] ? md(IDEA[x].title) : esc(PAGE[x]);
@@ -532,9 +592,9 @@ function viewIdea(id, n) {
 }
 function viewBank(name) {
   const ids = D.banks[name];
-  const intro = {sbank: 'أسئلة على درس النصوص كامل، فيها أسئلة من فاينل 422 محلولة من جديد، وأسئلة جديدة بنفس الأسلوب.', fbank: 'أسئلة على درس الدوال كامل: أسئلة فاينل 422 والميد القديم محلولة من جديد، وأسئلة جديدة.', obank: 'أسئلة على درس الكلاسات كامل: أسئلة الفاينلات القديمة (411 و412 و422 و2018) محلولة من جديد، وأسئلة جديدة بنفس الأسلوب.', mixed: 'أسئلة تجمع الدروس، مثل نص ينرسل لدالة، أو كلاس فيه نص.', practice: 'الأسئلة اللي آخر مرة غلطت فيها. حلها مرة ثانية.'}[name];
+  const intro = {lbank: 'أسئلة على درس التكرار كامل: من فاينل 422 محلولة من جديد، وأسئلة جديدة على كل أنواع اللوب.', abank: 'أسئلة على درس المصفوفات كامل: من فاينل 2018 و1440–1441 و422 محلولة من جديد، وأسئلة جديدة.', sbank: 'أسئلة على درس النصوص كامل، فيها أسئلة من فاينل 422 محلولة من جديد، وأسئلة جديدة بنفس الأسلوب.', fbank: 'أسئلة على درس الدوال كامل: أسئلة فاينل 422 والميد القديم محلولة من جديد، وأسئلة جديدة.', obank: 'أسئلة على درس الكلاسات كامل: أسئلة الفاينلات القديمة (411 و412 و422 و2018) محلولة من جديد، وأسئلة جديدة بنفس الأسلوب.', mixed: 'أسئلة تجمع الدروس، مثل نص ينرسل لدالة، أو كلاس فيه نص.', practice: 'الأسئلة اللي آخر مرة غلطت فيها. حلها مرة ثانية.'}[name];
   const filt = [['all', 'الكل'], ['mcq', 'اختيار'], ['trace', 'تتبع'], ['table', 'جدول'], ['write', 'كتابة']];
-  main.innerHTML = `<div class="wrap ${{fbank: 'ch-fn', obank: 'ch-oop'}[name] || ''}"><h1>${PAGE[name]}</h1><p class="lead">${esc(intro)}</p><div class="chips" id="flt">${filt.map(([k, l], i) => `<button class="chip ${i ? '' : 'on'}" data-f="${k}">${l}</button>`).join('')}</div><div class="qs" id="qs"></div>${ids.length ? '' : '<p class="mute">ما فيه شي هنا للحين.</p>'}${pn(name)}</div>`;
+  main.innerHTML = `<div class="wrap ch-${(CHAPS.find(c => c[3] === name) || [''])[0]}"><h1>${PAGE[name]}</h1><p class="lead">${esc(intro)}</p><div class="chips" id="flt">${filt.map(([k, l], i) => `<button class="chip ${i ? '' : 'on'}" data-f="${k}">${l}</button>`).join('')}</div><div class="qs" id="qs"></div>${ids.length ? '' : '<p class="mute">ما فيه شي هنا للحين.</p>'}${pn(name)}</div>`;
   const qs = $('#qs');
   ids.forEach((q, i) => card(q, i + 1, qs));
   $('#flt').addEventListener('click', e => {
@@ -557,12 +617,12 @@ function viewHome() {
     const time = mins > 90 ? `${Math.round(mins / 30) / 2} ساعات` : `${mins} دقيقة`;
     return `<section class="chap ch-${ch}"><header><h2>${label} <small>${en}</small></h2><p>${ids.length} أفكار · ${time}</p><div class="pb"><i style="width:${d / ids.length * 100}%"></i></div></header><ol>${ids.map((i, k) => `<li><a href="#${i.id}" class="${done(i.id) ? 'ok' : ''}"><i>${done(i.id) ? IC.ok : k + 1}</i><span class="md">${md(i.title)}</span></a></li>`).join('')}</ol><a class="bk" href="#${bank}">${PAGE[bank]}<span>${left(D.banks[bank])}</span></a></section>`;
   };
-  main.innerHTML = `<div class="hero"><div class="hi2"><div class="htx"><h1>مراجعة الفاينل</h1><p>النصوص، والدوال، والكلاسات. كل فكرة خطوات قصيرة، وبعدها سؤال.</p>
+  main.innerHTML = `<div class="hero"><div class="hi2"><div class="htx"><h1>مراجعة الفاينل</h1><p>${CHAPS.map(c => c[1]).join('، و')}. كل فكرة خطوات قصيرة، وبعدها سؤال.</p>
     <a class="cont" href="#${next || 'pre'}"><span><small>${next ? 'كمّل من حيث وقفت' : 'ابدأ من هنا'}</small><b class="md">${name}</b></span>${IC.next}</a>
     <div class="pbar"><div class="pb"><i style="width:${solved / ALLQ.length * 100}%"></i></div><span>${solved ? `حليت ${solved} من ${ALLQ.length} سؤال` : `${ALLQ.length} سؤال بانتظارك`}</span></div></div>
     <div class="hword" id="hw"></div></div></div>
   <div class="hwrap"><a class="prea ch-pre" href="#pre"><b>قبل تبدأ</b><span>${esc(IDEA.pre.title)} · ${IDEA.pre.min} دقايق</span>${done('pre') ? IC.ok : IC.next}</a>
-  <div class="chaps">${chap('str', 'النصوص', 'Strings', 'sbank')}${chap('fn', 'الدوال', 'Functions', 'fbank')}${chap('oop', 'الكلاسات', 'OOP', 'obank')}</div>
+  <div class="chaps">${CHAPS.map(c => chap(...c)).join('')}</div>
   <h2>بعد ما تخلص الدروس</h2>
   <div class="tiles"><a class="tile big" href="#mock"><b>الاختبار التجريبي</b><span>${D.banks.mock.length} سؤال في ${MOCK_MIN} دقيقة، مثل الفاينل</span></a><a class="tile" href="#mixed"><b>أسئلة مدموجة</b><span>تجمع الدروس · ${left(D.banks.mixed)}</span></a><a class="tile" href="#traps"><b>ورقة الفخاخ</b><span>لليلة الاختبار</span></a><a class="tile" href="#mistakes"><b>أغلاطي${m ? ` (${m})` : ''}</b><span>وين غلطت، ووين ترجع</span></a><a class="tile" href="#ref"><b>المرجع</b><span>كل الدوال والقوالب</span></a><a class="tile" href="#words"><b>القاموس</b><span>${D.glossary.length} كلمة بمعناها</span></a></div>
   <p class="fnt">كل جواب هنا مجرّب على مترجم C++ حقيقي. <span class="sync" id="sync"></span></p></div>`;
@@ -577,10 +637,10 @@ function viewTraps() {
   main.innerHTML = `<div class="wrap"><h1>ورقة الفخاخ</h1><p class="lead">كل فخ في سطر، ومعه مثال يكشفه. اقرأها ليلة الاختبار.</p><div class="tl">${D.traps.map(([id, t, ex]) => `<a href="#${id}"><div><div class="md">${md(t)}</div><div class="ex md">${md(ex)}</div></div><span class="tag md">${IDEA[id] ? md(IDEA[id].title) : ''}</span></a>`).join('')}</div>${pn('traps')}</div>`;
 }
 function viewRef() {
-  main.innerHTML = `<div class="wrap"><h1>المرجع</h1><p class="lead">اضغط أي سطر عشان تروح لشرحه.</p>${D.ref.map(([g, rows]) => `<h2>${esc(g)}</h2><div class="scroll"><table class="t"><thead><tr><th>${g === 'الكلاسات' ? 'الشكل' : 'الدالة'}</th><th>وش تسوي</th><th>مثال</th></tr></thead><tbody>${rows.map(([n, w, ex, id]) => `<tr><td class="md"><a href="#${id}">${md(n)}</a></td><td class="md">${md(w)}</td><td class="md">${md(ex)}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`;
+  main.innerHTML = `<div class="wrap"><h1>المرجع</h1><p class="lead">اضغط أي سطر عشان تروح لشرحه.</p>${D.ref.map(([g, rows]) => `<h2>${esc(g)}</h2><div class="scroll"><table class="t"><thead><tr><th>${['التكرار', 'المصفوفات', 'الكلاسات'].includes(g) ? 'الشكل' : 'الدالة'}</th><th>وش تسوي</th><th>مثال</th></tr></thead><tbody>${rows.map(([n, w, ex, id]) => `<tr><td class="md"><a href="#${id}">${md(n)}</a></td><td class="md">${md(w)}</td><td class="md">${md(ex)}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`;
 }
 function viewWords() {
-  main.innerHTML = `<div class="wrap"><h1>القاموس</h1><div class="scroll"><table class="t"><tbody>${D.glossary.map(([w, m]) => `<tr><td dir="ltr" style="text-align:left;white-space:nowrap"><code>${esc(w)}</code></td><td>${esc(m)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  main.innerHTML = `<div class="wrap"><h1>القاموس</h1><div class="scroll"><table class="t"><tbody>${D.glossary.map(([w, m]) => `<tr><td dir="ltr" style="text-align:left;white-space:nowrap"><code>${esc(w)}</code></td><td class="md">${md(m)}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function viewMistakes() {
   const rows = Object.entries(S.tags).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
@@ -614,7 +674,7 @@ function viewMock() {
   const M = S.mock;
   if (!M.cur) {
     const last = M.hist[M.hist.length - 1];
-    main.innerHTML = `<div class="wrap"><h1>الاختبار التجريبي</h1><p class="lead">${D.banks.mock.length} سؤال من ${MOCK_FULL} درجة: اختيارات وتتبع وكتابة، من الدروس الثلاثة. عندك ${MOCK_MIN} دقيقة. ما يطلع لك التصحيح إلا بعد ما تسلّم.</p><p class="md">أسئلة الكتابة: اكتب حلك في ورقة، وبعد التسليم تقارنه بالحل وتصحح نفسك.</p>${last ? `<p class="mute">آخر مرة: ${last.score} من ${last.total}.</p>` : ''}<div class="act"><button class="btn pri" id="go">ابدأ الاختبار</button>${M.last ? '<button class="btn" id="rv">راجع آخر اختبار</button>' : ''}</div>${pn('mock')}</div>`;
+    main.innerHTML = `<div class="wrap"><h1>الاختبار التجريبي</h1><p class="lead">${D.banks.mock.length} سؤال من ${MOCK_FULL} درجة: اختيارات وتتبع وكتابة، من كل الدروس. عندك ${MOCK_MIN} دقيقة. ما يطلع لك التصحيح إلا بعد ما تسلّم.</p><p class="md">أسئلة الكتابة: اكتب حلك في ورقة، وبعد التسليم تقارنه بالحل وتصحح نفسك.</p>${last ? `<p class="mute">آخر مرة: ${last.score} من ${last.total}.</p>` : ''}<div class="act"><button class="btn pri" id="go">ابدأ الاختبار</button>${M.last ? '<button class="btn" id="rv">راجع آخر اختبار</button>' : ''}</div>${pn('mock')}</div>`;
     $('#go').addEventListener('click', () => { M.cur = newMock(); save(); viewMock(); });
     if ($('#rv')) $('#rv').addEventListener('click', () => results(M.last));
     return;
@@ -670,7 +730,7 @@ function results(last) {
   const score = Object.values(R).reduce((a, r) => a + r.pts, 0);
   const pendText = () => { const n = qs.filter(q => R[q].self && R[q].ok == null).length; return !n ? '' : n === 1 ? ' · باقي سؤال كتابة تصححه بنفسك تحت' : n === 2 ? ' · باقي سؤالين كتابة تصححهم بنفسك تحت' : ` · باقي ${n} أسئلة كتابة تصححها بنفسك تحت`; };
   const grp = (f) => { const ids = qs.filter(f); return [ids.reduce((a, q) => a + R[q].pts, 0), ids.reduce((a, q) => a + full(q), 0)]; };
-  const bars = () => [['النصوص', grp(q => IDEA[D.q[q].idea].ch === 'str')], ['الدوال', grp(q => IDEA[D.q[q].idea].ch === 'fn')], ['الكلاسات', grp(q => IDEA[D.q[q].idea].ch === 'oop')], ['اختيار', grp(q => D.q[q].kind === 'mcq')], ['تتبع', grp(q => D.q[q].kind === 'trace' || D.q[q].kind === 'table')], ['كتابة', grp(q => D.q[q].kind === 'write' || D.q[q].kind === 'fill')]];
+  const bars = () => [...CHAPS.map(([ch, name]) => [name, grp(q => IDEA[D.q[q].idea].ch === ch)]), ['اختيار', grp(q => D.q[q].kind === 'mcq')], ['تتبع', grp(q => D.q[q].kind === 'trace' || D.q[q].kind === 'table')], ['كتابة', grp(q => D.q[q].kind === 'write' || D.q[q].kind === 'fill')]];
   const barsHTML = () => bars().map(([n, [g, t]]) => t ? `<div><span>${n}</span><span class="tr"><i style="width:${g / t * 100}%"></i></span><span class="v">${Math.round(g * 10) / 10}/${t}</span></div>` : '').join('');
   const tags = {}; Object.values(R).forEach(r => { if (r.tag) tags[r.tag] = (tags[r.tag] || 0) + 1; });
   const top = Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -697,7 +757,7 @@ function render() {
   clearInterval(tick);
   if (!IDEA[r]) { delete main.dataset.idea; window.scrollTo(0, 0); }
   if (IDEA[r]) viewIdea(r, stepNo(hash()));
-  else if (r === 'sbank' || r === 'fbank' || r === 'obank' || r === 'mixed') viewBank(r);
+  else if (BANKS.includes(r) || r === 'mixed') viewBank(r);
   else if (r === 'practice') { D.banks.practice = ALLQ.filter(q => S.ans[q] && !S.ans[q].l); viewBank('practice'); }
   else if (r === 'mock') viewMock();
   else if (r === 'traps') viewTraps();

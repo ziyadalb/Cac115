@@ -272,10 +272,10 @@ trace('r7_q3', 'r7', 3, 'وش يطبع؟',
       src='فاينل 422 س28')
 
 mcq('r7_q4', 'r7', 3, 'وش يصير لما يشتغل هالكود؟',
-    [('يطبع 1 2 وما يوقف أبدًا', 'لما i = 3 `continue` ترجع للشرط قبل `i++`، فتبقى i = 3 على طول.', None),
-     ('يطبع 1 2 4 5', 'هذا لو كان for، لأن `continue` في for تروح للتحديث أول.', 'lp_break'),
-     ('يطبع 1 2 ويطلع', 'اللي يطلّع هو `break`.', 'lp_break'),
-     ('يطبع 1 2 3 4 5', '`continue` تنطّ الطباعة عند 3.', 'lp_break')],
+    [('يطبع `1 2` وما يوقف أبدًا', 'لما i = 3 `continue` ترجع للشرط قبل `i++`، فتبقى i = 3 على طول.', None),
+     ('يطبع `1 2 4 5`', 'هذا لو كان for، لأن `continue` في for تروح للتحديث أول.', 'lp_break'),
+     ('يطبع `1 2` ويطلع', 'اللي يطلّع هو `break`.', 'lp_break'),
+     ('يطبع `1 2 3 4 5`', '`continue` تنطّ الطباعة عند 3.', 'lp_break')],
     0, {'t': 'out',
         'run_body': 'int i = 1, n = 0;\nwhile (i <= 5 && n++ < 1000) {\n    if (i == 3)\n        continue;\n    cout << i << " ";\n    i++;\n}\nif (n > 1000) cout << "forever";',
         'opt_out': ['1 2 forever', '1 2 4 5', '1 2', '1 2 3 4 5']},
@@ -342,25 +342,6 @@ write('r8_x', 'r8', 3, 'اكتب برنامج يقرا عدد السطور وي�
       explain='اسأل نفسك سؤالين: كم سطر؟ هذا الخارجي. ووش فيه كل سطر؟ هذا الداخلي.')
 
 # ───────────────────────────── bank ─────────────────────────────
-_NUMS = [('~Print all elements except the first element.', 'آخر خانة تنطبع لما i = -1، وهي الخانة 0. فالأول ينطبع.', 'lp_index')]
-mcq('lb1', 'r2', 3, 'وش تطبع هالأسطر؟',
-    _NUMS + [('~Print all elements except the last element.', 'i = 3 تطبع الخانة 4، وتنزل لين i = -1 تطبع الخانة 0. الخانة 5 (آخر وحدة) ما تنطبع.', None),
-             ('~Print all elements.', 'أول خانة ينطبع رقمها 3 + 1 = 4، والمصفوفة آخرها 5.', 'lp_index'),
-             ('~Print all elements except the last two elements.', 'المطبوع `nums[i+1]`، فالخانة 4 تنطبع.', 'lp_index')],
-    1, {'t': 'out', 'opt_out': ['1 30 26 15 4', '30 26 15 4 10', '1 30 26 15 4 10', '26 15 4 10'],
-        'run_body': 'int nums[] = {10,4,15,26,30,1};\nfor (int i = 3; i >= -1; i--)\n    cout << nums[i+1] << " ";'},
-    code='int nums[] = {10,4,15,26,30,1};\nfor (int i = 3; i >= -1; i--)\n    cout << nums[i+1] << "\\t";',
-    src='فاينل 422 س12', en='The above statements will:')
-
-mcq('lb2', 'r2', 3, 'نفس السؤال، بس i تبدأ من 4. وش تطبع؟',
-    _NUMS + [('~Print all elements except the last element.', 'هذا لو i تبدأ من 3. هنا أول خانة 4 + 1 = 5، وهي الأخيرة.', 'lp_index'),
-             ('~Print all elements.', 'من الخانة 5 لين الخانة 0: كلها، بالعكس.', None),
-             ('~Print all elements except the last two elements.', 'المطبوع `nums[i+1]`، فالخانة 5 تنطبع.', 'lp_index')],
-    2, {'t': 'out', 'opt_out': ['1 30 26 15 4', '30 26 15 4 10', '1 30 26 15 4 10', '26 15 4 10'],
-        'run_body': 'int nums[] = {10,4,15,26,30,1};\nfor (int i = 4; i >= -1; i--)\n    cout << nums[i+1] << " ";'},
-    code='int nums[] = {10,4,15,26,30,1};\nfor (int i = 4; i >= -1; i--)\n    cout << nums[i+1] << "\\t";',
-    src='فاينل 422 س12 (نموذج 7)', en='The above statements will:')
-
 trace('lb3', 'r7', 2, 'وش يطبع؟',
       [('$*$', 'i تبدأ من 1، فأول شي *.', 'lp_order'),
        ('*#$', 'i ما تصير 3: من 1 إلى 4.', 'lp_step'),
@@ -371,31 +352,13 @@ trace('lb3', 'r7', 2, 'وش يطبع؟',
       src='فاينل 422 س28 (نموذج 7)')
 
 mcq('lb4', 'r7', 1, 'أي أمر يترك باقي أسطر اللفة ويروح للفة اللي بعدها؟',
-    [('continue', 'تنطّ باقي اللفة وتكمل اللوب.', None),
-     ('break', 'تطلّع من اللوب كله. وهذي جات في نموذج 1: تطلّع من اللوب بدري، أو تتجاوز باقي `switch`.', 'lp_break'),
-     ('return', 'تنهي الدالة كلها.', 'return_ends'),
-     ('default', 'هذي جزء من `switch`.', 'fallthrough')],
-    0, {'t': 'manual', 'why': 'slide 61, same words'},
+    [('break', 'تطلّع من اللوب كله. وهذي جات في نموذج 1: تطلّع من اللوب بدري، أو تتجاوز باقي `switch`.', 'lp_break'),
+       ('return', 'تنهي الدالة كلها.', 'return_ends'),
+       ('continue', 'تنطّ باقي اللفة وتكمل اللوب.', None),
+       ('default', 'هذي جزء من `switch`.', 'fallthrough')],
+    2, {'t': 'manual', 'why': 'slide 61, same words'},
     en='Which statement skips the remaining statements in the loop and proceeds with the next iteration of the loop?',
     src='فاينل 422 س17 (كان صح وخطأ)')
-
-trace('lb5', 'r2', 1, 'المستخدم كتب: `11 15 9 0 31`. وش يطبع؟',
-      [('31\n0\n9\n15\n11', 'اللوب الأول يعبّي من 0 لين 4، والثاني يطبع من 4 لين 0: بالعكس.', None),
-       ('11\n15\n9\n0\n31', 'اللوب الثاني يبدأ من 4 وينزل.', 'lp_step'),
-       ('31\n0\n9\n15', 'الشرط `i >= 0`، فالخانة 0 تنطبع.', 'loop_bound'),
-       ('0\n9\n15\n11', 'أول خانة تنطبع رقمها 4، وفيها 31.', 'lp_index')],
-      0, {'t': 'out', 'stdin': '11 15 9 0 31'}, body=True,
-      code='int number[10], i;\nfor (i = 0; i < 5; i++)\n    cin >> number[i];\nfor (i = 4; i >= 0; i--)\n    cout << number[i] << endl;',
-      src='فاينل 2018 س2 (3 درجات)')
-
-trace('lb6', 'r2', 3, 'وش يطبع؟ انتبه: `if` الأخيرة لحالها، مو تبع الـelse.',
-      [('9#7#4#30#20#50#', 'كل رقم يتعدل ثم ينفحص على 5 بقيمته الجديدة: 12 صارت 15 ثم 30، و 15 صارت 10 ثم 20، و 22 صارت 25 ثم 50.', None),
-       ('9#7#4#15#10#25#', 'بعد التعديل باقي `if` ثانية: اللي يقبل القسمة على 5 ينضرب في 2.', 'calc'),
-       ('9#7#4#15#20#25#', 'لو فحصت 5 على القيمة القديمة طلعت كذا. الفحص على الجديدة.', 'lp_order'),
-       ('9#7#9#30#20#50#', '9 تقبل القسمة على 3، فتصير 4.', 'mod')],
-      0, {'t': 'out'}, body=True,
-      code='int A[] = {6, 7, 9, 12, 15, 22};\nfor (int i = 0; i < 6; i++) {\n    if (A[i] % 2 == 0)\n        A[i] += 3;\n    else\n        if (A[i] % 3 == 0)\n            A[i] -= 5;\n    if (A[i] % 5 == 0)\n        A[i] *= 2;\n}\nfor (int i = 0; i < 6; i++)\n    cout << A[i] << "#";',
-      src='فاينل 1440–1441 (3 درجات)')
 
 table('lb7', 'r4', 2, 'قيمة `r` بعد كل لفة:',
       'int n = 372, r = 0;\nwhile (n > 0) {\n    r = r * 10 + n % 10;\n    n = n / 10;\n}',
@@ -502,42 +465,6 @@ write('lb11', 'r7', 3, 'اكتب برنامج يقرا أرقام لين يكت�
       marks=[1, 1, 2, 1, 1], src='مبني على الشرائح (ش63 لين 65)',
       explain='القراءة أول سطر في اللوب، فـ`continue` ما تعلّق: كل لفة جديدة تقرا رقم جديد.')
 
-SORT_X = """#include <iostream>
-using namespace std;
-int main() {
-    int a[7];
-    for (int i = 0; i < 7; i++) {
-        cout << "Enter an integer in the position " << i + 1 << ": ";
-        cin >> a[i];
-    }
-    for (int k = 1; k < 7; k++)
-        for (int i = 0; i < 6; i++)
-            if (a[i] > a[i + 1]) {
-                int temp = a[i];
-                a[i] = a[i + 1];
-                a[i + 1] = temp;
-            }
-    cout << "The ordering array is:";
-    for (int i = 0; i < 7; i++)
-        cout << " " << a[i];
-    return 0;
-}"""
-write('lb12', 'r8', 3, 'اكتب برنامج يقرا 7 أرقام في مصفوفة ويرتبها من الأصغر للأكبر.',
-      'Write a C++ Program to sort numbers from lowest to highest of 7 entries (entered by user) using an array. (6 marks)',
-      ''.join('Enter an integer in the position %d: %d\n' % (i + 1, v) for i, v in enumerate([12, 15, 4, 8, 2, 17, 10])) + 'The ordering array is: 2 4 8 10 12 15 17',
-      SORT_X,
-      ['تقرا 7 أرقام بلوب من 0 لين 6',
-       'لوب داخل لوب: الداخلي يقارن كل جارين، والخارجي يعيد المرور 6 مرات',
-       'الداخلي يوقف عند 5 (`i < 6`)، عشان `a[i + 1]` ما تطلع برا المصفوفة',
-       'التبديل بمتغير ثالث `temp`',
-       'تطبع المصفوفة بعد ما يخلص الترتيب'],
-      ['loop_bound', 'lp_inner', 'lp_index'],
-      {'t': 'run', 'stdin': '12 15 4 8 2 17 10',
-       'out': ''.join('Enter an integer in the position %d: ' % i for i in range(1, 8)) + 'The ordering array is: 2 4 8 10 12 15 17'},
-      marks=[1, 2, 1, 1, 1], src='فاينل 1440–1441 (6 درجات)',
-      explain='كل مرور يدفع أكبر رقم لآخر المصفوفة. بعد 6 مرات كل رقم في مكانه.',
-      note='الترتيب مو في شرائح اللوب. جا في الاختبار مع المصفوفات.')
-
 COURSE_X = """#include <iostream>
 using namespace std;
 int main() {
@@ -596,7 +523,7 @@ write('lb13', 'r8', 3, 'عندنا طالبين، كل طالب له مقرري�
       marks=[2, 2, 1, 1, 1], src='مبني على مثال الطلاب في الشرائح (ش53 لين 56)',
       explain='القاعدة: كل مجموع يتصفّر قبل اللوب اللي يعبّيه، وينطبع بعده.')
 
-bank('lbank', ['lb5', 'lb1', 'lb7', 'lb3', 'lb4', 'lb8', 'lb2', 'lb6', 'lb9', 'lb10', 'lb11', 'lb12', 'lb13'])
+bank('lbank', ['pre_q1', 'lb3', 'lb7', 'lb4', 'lb8', 'lb9', 'lb10', 'lb11', 'lb13'])
 
 # ───────────────────────────── the mock exam's share ─────────────────────────────
 trace('m34', 'r7', 2, 'وش يطبع؟',

@@ -8,7 +8,7 @@ import json, os, subprocess, sys, tempfile, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-def trace(src, globals_=None):
+def trace(src, globals_=None, stdin=''):
     name = os.path.splitext(os.path.basename(src))[0]
     work = tempfile.mkdtemp(prefix='trace_')
     exe = os.path.join(work, name)
@@ -21,7 +21,9 @@ def trace(src, globals_=None):
         globals_ = detect_globals(open(src, encoding='utf-8').read())
     out_json = os.path.join(ROOT, 'build', 'traces', name + '.json')
     os.makedirs(os.path.dirname(out_json), exist_ok=True)
-    cfg = {'src': local_src, 'out_txt': os.path.join(work, 'out.txt'), 'json': out_json, 'globals': globals_}
+    in_path = os.path.join(work, 'in.txt')
+    open(in_path, 'w', encoding='utf-8').write(stdin)
+    cfg = {'src': local_src, 'in': in_path, 'out_txt': os.path.join(work, 'out.txt'), 'json': out_json, 'globals': globals_}
     cfg_path = os.path.join(work, 'cfg.json')
     json.dump(cfg, open(cfg_path, 'w'))
     env = dict(os.environ, TRACE_CFG=cfg_path)
@@ -33,7 +35,7 @@ def trace(src, globals_=None):
     # the real, untraced run, for comparison
     exe2 = os.path.join(work, name + '_plain')
     subprocess.run(['g++', '-O0', '-std=c++17', src, '-o', exe2], check=True)
-    plain = subprocess.run([exe2], capture_output=True, text=True, timeout=10).stdout
+    plain = subprocess.run([exe2], input=stdin, capture_output=True, text=True, timeout=10).stdout
     data = json.load(open(out_json, encoding='utf-8'))
     dedup = []
     for st in data['steps']:

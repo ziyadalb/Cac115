@@ -13,7 +13,7 @@ one or two short sentences, and something to look at. Block kinds:
   ('ol', [text, ...])                 numbered steps
   ('table', head, rows) ('rule', text) ('trap', text)
   ('foot', text) ('xnote', text)      small print; xnote = used in exams but not in the slides
-  ('lab', kind, arg)                  str | rooms | numline | chars
+  ('lab', kind, arg)                  str | rooms | laps | numline | chars
   ('anatomy', [(code, label)], body)  labelled parts (body None: no header/body line)
   ('uml', name, attrs, funcs) ('q', question_id)
 Text markup: `code`, **bold**.
@@ -22,20 +22,10 @@ Text markup: `code`, **bold**.
 IDEAS = [
 # ───────────────────────────── قبل تبدأ ─────────────────────────────
 {
- 'id': 'pre', 'ch': 'pre', 'min': 9,
- 'title': 'ست أشياء تحتاجها قبل تبدأ',
- 'short': 'هذي من الدروس الأولى، وأغلب الأغلاط في أسئلة النصوص والدوال تجي منها.',
+ 'id': 'pre', 'ch': 'pre', 'min': 7,
+ 'title': 'أربع أشياء تحتاجها قبل تبدأ',
+ 'short': 'هذي من الدروس الأولى، وتطلع لك في كل الأقسام الجاية.',
  'blocks': [
-  ('step', 'اللوب: من وين يبدأ ووين يوقف'),
-  ('anno', 'for (int i = 0; i < 6; i = i + 2)\n    cout << i << " ";',
-   {1: 'يبدأ من 0، ويزيد 2 كل لفة، ويكمل ما دام `i` أقل من 6', 2: 'يطبع `i` في كل لفة'}, None, '0 2 4 '),
-  ('p', 'لما `i` تصير 6 يوقف، لأن 6 مو أقل من 6.'),
-
-  ('step', 'المصفوفة: أول خانة رقمها 0'),
-  ('code', 'int a[5] = {4, 8, 15, 16, 23};', None, None),
-  ('fig', 'cells', [{'it': ['4', '8', '15', '16', '23'], 'hi': [0]}]),
-  ('p', 'خمس خانات، وأرقامها من 0 لين 4. يعني `a[0]` هي 4، و `a[4]` هي 23، وما فيه `a[5]`.'),
-
   ('step', '`switch` بدون `break` ينزل على اللي تحته'),
   ('anno', 'int val = 2;\nswitch (9) {\n  case 8: case 9: val = val + 2;\n  case 10: val = val * 5;\n  default: val++;\n}\ncout << val;',
    {2: 'يدوّر على case 9', 3: 'لقاه، فيبدأ من هنا: 4', 4: 'ما فيه break، فينزل: 20', 5: 'وينزل بعد: 21'}, None, '21'),
@@ -62,7 +52,7 @@ IDEAS = [
    {1: 'الاثنين int: الكسر راح', 2: 'واحد فيه فاصلة: الكسر يطلع', 3: 'الباقي من القسمة', 4: 'آخر خانة في الرقم', 5: 'الرقم بدون آخر خانة'}, None, '3 3.5 1 8 56'),
   ('p', 'و `n % 2 == 0` يعني n عدد زوجي.'),
  ],
- 'quick': ['pre_q1', 'pre_q2', 'pre_q3', 'pre_q4', 'pre_q5'],
+ 'quick': ['pre_q2', 'pre_q3', 'pre_q4', 'pre_q5'],
 },
 # ───────────────────────────── النصوص ─────────────────────────────
 {

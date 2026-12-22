@@ -12,8 +12,9 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 
 import qlib  # noqa: E402
-import q_strings, q_functions, q_mixed, q_oop  # noqa: E402,F401
+import q_strings, q_loops, q_arrays, q_functions, q_mixed, q_oop  # noqa: E402,F401
 import lessons  # noqa: E402
+from laps_data import LAPS  # noqa: E402
 
 PRELUDE = ('#include <iostream>\n#include <string>\n#include <cmath>\n#include <cctype>\n'
            '#include <iomanip>\nusing namespace std;\n')
@@ -299,7 +300,7 @@ def main():
     if orphans:
         print('ORPHAN questions:', orphans)
     for q in qs:
-        if q.get('lab') and q['lab'] not in lessons.LABS:
+        if q.get('lab') and q['lab'] not in lessons.LABS and q['lab'] not in LAPS:
             print('UNKNOWN lab', q['id'], q['lab'])
         if q['kind'] in ('write', 'fill'):
             for m in q['mistakes']:

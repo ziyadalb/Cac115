@@ -6,7 +6,8 @@ const { chromium } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
 const SIZES = [['ipad-land', 1180, 820, 'light'], ['ipad-port', 820, 1180, 'light'], ['ipad-dark', 820, 1180, 'dark'], ['phone', 400, 860, 'light']];
-const PAGES = ['home', 'sbank', 'fbank', 'obank', 'mixed', 'mock', 'traps', 'ref', 'words', 'mistakes'];
+const BANKS = ['lbank', 'abank', 'sbank', 'fbank', 'obank'];
+const PAGES = ['home', ...BANKS, 'mixed', 'mock', 'traps', 'ref', 'words', 'mistakes'];
 
 // anything wider than the window that is not inside its own scroller
 const tooWide = () => {
@@ -29,7 +30,7 @@ const tooWide = () => {
     page.on('pageerror', e => errors.push(name + ': ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_/.test(m.text())) errors.push(name + ' console: ' + m.text()); });
   };
-  const walk = async ([name, w, h, scheme]) => {
+  const walk = async ([name, w, h, scheme], half) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, hasTouch: true });
     const page = await ctx.newPage(); listen(page, name);
     await page.goto(URL + '#home');
@@ -39,7 +40,7 @@ const tooWide = () => {
       const n = i.blocks.filter(b => b[0] === 'step').length + (i.quick.length ? 1 : 0);
       for (let k = 1; k <= n; k++) stops.push(i.id + '-' + k);
     }
-    for (const s of stops) {
+    for (const s of stops.filter((_, k) => k % 2 === half)) {
       await page.evaluate(x => { location.hash = x; }, s);
       await page.waitForTimeout(35);
       const bad = await page.evaluate(tooWide);
@@ -57,7 +58,7 @@ const tooWide = () => {
     await page.goto(URL + '#home');
     const data = await page.evaluate(() => JSON.parse(document.getElementById('data').textContent));
     const bad = []; let answered = 0;
-    for (const r of [...data.ideas.map(i => i.id), 'sbank', 'fbank', 'obank', 'mixed']) {
+    for (const r of [...data.ideas.map(i => i.id), ...BANKS, 'mixed']) {
       await page.goto(URL + '#' + r);
       await page.waitForTimeout(60);
       for (const qid of await page.$$eval('article.q', els => els.map(e => e.id.slice(2)))) {
@@ -92,6 +93,30 @@ const tooWide = () => {
     const tagged = await page.evaluate(() => JSON.parse(localStorage.getItem('csc115-review-v1')).tags.find_pos);
     await ctx.close();
     return { answered, bad, ticks, endNotes, tagged };
+  };
+
+  const loopLabs = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+    const page = await ctx.newPage(); listen(page, 'loop labs');
+    await page.addInitScript(() => localStorage.setItem('csc115-all', '1'));
+    await page.goto(URL + '#home');
+    const data = await page.evaluate(() => JSON.parse(document.getElementById('data').textContent));
+    // every loop lab: walk to the end one tap at a time, the table must match the steps' own values
+    let laps = 0;
+    for (const i of data.ideas.filter(x => x.blocks.some(b => b[0] === 'lab' && b[1] === 'laps'))) {
+      await page.goto(URL + '#' + i.id); await page.waitForTimeout(60);
+      for (const l of await page.$$('.lab.laps')) {
+        const L = data.labs[i.blocks.filter(b => b[1] === 'laps')[await page.$$eval('.lab.laps', (e, x) => e.indexOf(x), l)][2]];
+        for (let k = 1; k < L.steps.length; k++) await (await l.$('[data-m="next"]')).click();
+        const seen = await l.evaluate(e => [...e.querySelectorAll('.lt td:not(.old)')].map(x => x.textContent).filter(Boolean).join(' '));
+        const want = L.steps.flatMap(s => s.w.map(([c, v]) => L.cols[c][1] === 'c' ? (v ? 'صح' : 'خطأ') : v)).join(' ');
+        if (seen !== want) errors.push('loop lab in ' + i.id + ' shows ' + seen + ' instead of ' + want);
+        if (!/خلص/.test(await l.evaluate(e => e.querySelector('.say').textContent))) errors.push('loop lab in ' + i.id + ' does not end');
+        laps++;
+      }
+    }
+    await ctx.close();
+    return laps;
   };
 
   const mock = async () => {
@@ -150,11 +175,11 @@ const tooWide = () => {
     return { at3, back, cont, all };
   };
 
-  const [a, m, mv] = await Promise.all([answerAll(), mock(), moving(), ...SIZES.map(walk)]);
+  const [a, laps, m, mv] = await Promise.all([answerAll(), loopLabs(), mock(), moving(), ...SIZES.flatMap(s => [walk(s, 0), walk(s, 1)])]);
   await browser.close();
   console.log('screens checked at each of', SIZES.length, 'sizes:', steps);
   console.log('answered by clicking:', a.answered, '| wrong feedback on correct clicks:', a.bad.length ? a.bad : 'none');
-  console.log('ideas ticked on the home page:', a.ticks, 'of', D.ideas.length - 1, '| labs that reach the end:', a.endNotes, '| wrong answer logged:', a.tagged);
+  console.log('ideas ticked on the home page:', a.ticks, 'of', D.ideas.length - 1, '| labs that reach the end:', a.endNotes, '| wrong answer logged:', a.tagged, '| loop labs walked:', laps);
   console.log('mock score before self-marking:', m.before, '| after, with', m.missed, 'marks left out:', m.after);
   console.log('moving:', JSON.stringify(mv));
   console.log('too wide:', wide.length ? wide.slice(0, 20) : 'none');
