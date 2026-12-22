@@ -69,6 +69,7 @@ const codeBlock = (code, cls = '') => `<div class="scroll"><pre class="code ${cl
 /* ---------- svg icons ---------- */
 const IC = {
   ok: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  mid: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v9.5M12 19v.4" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
   no: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   next: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   prev: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -595,7 +596,10 @@ function blockHTML(b) {
   if (kind === 'foot') return `<p class="ft md">${md(b[1])}</p>`;
   if (kind === 'xnote') return `<p class="ft md"><span class="xt">مو في الشرائح</span>${md(b[1])}</p>`;
   if (kind === 'ol') return `<ol class="ol">${b[1].map(x => `<li class="md"><span>${md(x)}</span></li>`).join('')}</ol>`;
-  if (kind === 'vs') return `<div class="vs">${b[1].map(([ok, c, n]) => `<div class="vr ${ok ? 'ok' : 'no'}"><span class="vi">${ok ? IC.ok : IC.no}</span><code dir="ltr">${hl(c)}</code><span class="vn2 md">${md(n)}</span></div>`).join('')}</div>`;
+  if (kind === 'vs') {
+    const mark = ok => ok === 'w' ? 'mid' : ok ? 'ok' : 'no';                // w: it compiles, but gives something else
+    return `<div class="vs">${b[1].map(([ok, c, n]) => `<div class="vr ${mark(ok)}"><span class="vi">${IC[mark(ok)]}</span><code dir="ltr">${hl(c)}</code><span class="vn2 md">${md(n)}</span></div>`).join('')}</div>${b[1].some(x => x[0] === 'w') ? `<p class="ft vk"><span class="vi">${IC.mid}</span>يعني: يشتغل، بس يطلّع شي غير اللي تبيه.</p>` : ''}`;
+  }
   if (kind === 'anno') return annoHTML(b);
   if (kind === 'fig') return `<div class="fig2 f-${b[1]}">${FIG[b[1]](b[2])}</div>`;
   if (kind === 'uml') {
@@ -603,7 +607,7 @@ function blockHTML(b) {
     return `<div class="umlw"><div class="uml" dir="ltr"><div class="us un"><b>${esc(b[1])}</b><span dir="rtl">اسم الكلاس</span></div><div class="us"><div class="ul">${b[2].map(ln).join('')}</div><span dir="rtl">الـattributes</span></div><div class="us"><div class="ul">${b[3].map(ln).join('')}</div><span dir="rtl">الدوال</span></div></div></div>`;
   }
   if (kind === 'anatomy') return `<div class="anat" dir="ltr"><div class="hd"><div class="ah">${b[1].map(([c, l]) => `<div class="ap"><code>${esc(c)}</code><span dir="rtl">${esc(l)}</span></div>`).join('')}</div>${b[2] ? '<div class="abr" dir="rtl">الترويسة (header)</div>' : ''}</div>${b[2] ? `<div class="ab"><code>{ ... }</code><span dir="rtl">${esc(b[2])} (body)</span></div>` : ''}</div>`;
-  if (kind === 'code') return (b[2] ? `<div class="cap">${esc(b[2])}</div>` : '') + codeBlock(b[1]) + (b[3] != null ? `<div class="outp">${esc(b[3])}</div>` : '');
+  if (kind === 'code') return (b[2] ? `<div class="cap md">${md(b[2])}</div>` : '') + codeBlock(b[1]) + (b[3] != null ? `<div class="outp">${esc(b[3])}</div>` : '');
   if (kind === 'table') return `<div class="scroll"><table class="t"><thead><tr>${b[1].map(h => `<th>${md(h)}</th>`).join('')}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(c => `<td class="md">${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   if (kind === 'side') return `<div class="sidew"><div class="side">${b.slice(1).map(x => `<div>${blockHTML(x)}</div>`).join('')}</div></div>`;
   if (kind === 'q') return `<div class="inq" data-q="${b[1]}"></div>`;
@@ -639,7 +643,7 @@ function viewIdea(id, n) {
     $('#allbtn').addEventListener('click', () => { ALL = !ALL; try { localStorage.setItem('csc115-all', ALL ? '1' : ''); } catch (e) {} render(); });
   }
   function near(d) { const r = SEQ[SEQ.indexOf(id) + d]; return r ? [r, IDEA[r] ? md(IDEA[r].title) : esc(PAGE[r])] : null; }
-  function back(i) { if (i) return `<a class="btn" href="#${id}-${i}">${IC.prev} السابق</a>`; const p = near(-1); return p ? `<a class="btn" href="#${p[0]}">${IC.prev} السابق</a>` : '<span></span>'; }
+  function back(i) { if (i) return `<a class="btn" href="#${id}-${i}">${IC.prev} الخطوة السابقة</a>`; const p = near(-1); return p ? `<a class="btn" href="#${p[0]}">${IC.prev} الفكرة السابقة</a>` : '<span></span>'; }
   function fwd(i) { if (i < steps.length - 1) return `<a class="btn pri go" href="#${id}-${i + 2}"><span class="md">${md(steps[i + 1].t)}</span>${IC.next}</a>`; const x = near(1); return x ? `<a class="btn pri go" href="#${x[0]}"><span class="md">خلصت الفكرة. الجاي: ${x[1]}</span>${IC.next}</a>` : ''; }
   function mount(sec) {
     if (sec.dataset.m) return; sec.dataset.m = 1;
@@ -689,8 +693,8 @@ function viewHome() {
   <div class="hwrap"><a class="prea ch-pre" href="#pre"><b>قبل تبدأ</b><span>${esc(IDEA.pre.title)} · ${IDEA.pre.min} دقايق</span>${done('pre') ? IC.ok : IC.next}</a>
   <div class="chaps">${CHAPS.map(c => chap(...c)).join('')}</div>
   <h2>بعد ما تخلص الدروس</h2>
-  <div class="tiles"><a class="tile big" href="#mock"><b>الاختبار التجريبي</b><span>${D.banks.mock.length} سؤال في ${MOCK_MIN} دقيقة، مثل الفاينل</span></a><a class="tile" href="#mixed"><b>أسئلة مدموجة</b><span>تجمع الدروس · ${left(D.banks.mixed)}</span></a><a class="tile" href="#traps"><b>ورقة الفخاخ</b><span>لليلة الاختبار</span></a><a class="tile" href="#mistakes"><b>أغلاطي${m ? ` (${m})` : ''}</b><span>وين غلطت، ووين ترجع</span></a><a class="tile" href="#ref"><b>المرجع</b><span>كل الدوال والقوالب</span></a><a class="tile" href="#words"><b>القاموس</b><span>${D.glossary.length} كلمة بمعناها</span></a></div>
-  <p class="fnt">كل جواب هنا مجرّب على مترجم C++ حقيقي. <span class="sync" id="sync"></span></p></div>`;
+  <div class="tiles"><a class="tile big" href="#mock"><b>الاختبار التجريبي</b><span>${D.banks.mock.length} سؤال في ${MOCK_MIN} دقيقة، مثل الفاينل</span></a><a class="tile" href="#mixed"><b>أسئلة مدموجة</b><span>تجمع الدروس · ${left(D.banks.mixed)}</span></a><a class="tile" href="#traps"><b>ورقة الفخاخ</b><span>لليلة الاختبار</span></a><a class="tile" href="#mistakes"><b>أغلاطي${m ? ` (${m})` : ''}</b><span>وين غلطت، ووين ترجع</span></a><a class="tile" href="#ref"><b>المرجع</b><span>كل الدوال والقوالب</span></a><a class="tile" href="#words"><b>القاموس</b><span>${D.glossary.filter(x => x[1]).length} كلمة بمعناها</span></a></div>
+  <p class="fnt">كل جواب هنا مجرّب على كومبايلر C++ حقيقي. <span class="sync" id="sync"></span></p></div>`;
   let k = 3;
   const hw = $('#hw');
   const word = () => { hw.innerHTML = `<div class="hc">${[...WORD].map((c, i) => `<button data-i="${i}" class="${i === k ? 'on' : ''}" aria-label="s[${i}]"><b>${c}</b><i>${i}</i></button>`).join('')}</div><div class="hs" dir="ltr">s[${k}] = '${WORD[k]}'</div>`; };
@@ -705,7 +709,7 @@ function viewRef() {
   main.innerHTML = `<div class="wrap"><h1>المرجع</h1><p class="lead">اضغط أي سطر عشان تروح لشرحه.</p>${D.ref.map(([g, rows]) => `<h2>${esc(g)}</h2><div class="scroll"><table class="t"><thead><tr><th>${['التكرار', 'المصفوفات', 'الكلاسات'].includes(g) ? 'الشكل' : 'الدالة'}</th><th>وش تسوي</th><th>مثال</th></tr></thead><tbody>${rows.map(([n, w, ex, id]) => `<tr><td class="md"><a href="#${id}">${md(n)}</a></td><td class="md">${md(w)}</td><td class="md">${md(ex)}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`;
 }
 function viewWords() {
-  main.innerHTML = `<div class="wrap"><h1>القاموس</h1><div class="scroll"><table class="t"><tbody>${D.glossary.map(([w, m]) => `<tr><td dir="ltr" style="text-align:left;white-space:nowrap"><code>${esc(w)}</code></td><td class="md">${md(m)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  main.innerHTML = `<div class="wrap"><h1>القاموس</h1><div class="scroll"><table class="t"><tbody>${D.glossary.map(([w, m]) => m ? `<tr><td dir="ltr" style="text-align:left;white-space:nowrap"><code>${esc(w)}</code></td><td class="md">${md(m)}</td></tr>` : `<tr class="gh"><th colspan="2">${esc(w)}</th></tr>`).join('')}</tbody></table></div></div>`;
 }
 function viewMistakes() {
   const rows = Object.entries(S.tags).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);

@@ -397,10 +397,11 @@ def main():
                 if norm(out) != norm(out_want):
                     bad(idea, 'code prints %r, page says %r' % (out, out_want))
             if b[0] == 'vs' and len(b) > 2:
-                for ok, line, _ in b[1]:
+                for k, (ok, line, _) in enumerate(b[1]):                 # 'w' = compiles, but gives something else
                     shown += 1
-                    got = compile_src(program(b[2].replace('@@', line)), syntax_only=True)[0]
-                    if got != ok:
+                    frame = b[2] if isinstance(b[2], str) else b[2][k]
+                    got = compile_src(program(frame.replace('@@', line)), syntax_only=True)[0]
+                    if got != bool(ok):
                         bad(idea, 'line %r compiles=%s, page says %s' % (line, got, ok))
             if b[0] == 'fig' and b[1] == 'cells':
                 rows = b[2]

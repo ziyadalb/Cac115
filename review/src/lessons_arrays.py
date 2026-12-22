@@ -17,6 +17,7 @@ TAGS_ARRAYS = {
 }
 
 GLOSSARY_ARRAYS = [
+    ('المصفوفات', None),
     ('array', 'مصفوفة: صف خانات بنفس الاسم ونفس النوع'),
     ('element', 'خانة وحدة من المصفوفة'),
     ('subscript', 'رقم الخانة، نفس index'),

@@ -43,12 +43,12 @@ TAGS = {
     'int_float':   ('يحسب int ما يدخل مكان float', 'f5'),
     'proto':       ('يغلط في كتابة الـprototype', 'f6'),
     'copy_param':  ('يحسب الدالة تغيّر المتغير اللي انرسل لها', 'f7'),
-    'array_ref':   ('ينسى إن المصفوفة تنمرر بعنوانها', 'f8'),
-    'element_copy':('يحسب عنصر المصفوفة يتغير إذا انرسل لحاله', 'f8'),
+    'array_ref':   ('ينسى إن المصفوفة تنرسل بعنوانها', 'f8'),
+    'element_copy':('يحسب خانة المصفوفة تتغيّر إذا انرسلت لحالها', 'f8'),
     'scope':       ('يحسب المتغير ينشاف برا دالته', 'f9'),
     'same_name':   ('يحسب نفس الاسم يعني نفس المتغير', 'f10'),
     'global_hidden':('ينسى إن المحلي أو الباراميتر يغطي العام', 'f10'),
-    'mid_local':   ('يغلط في محلي main اللي انعرّف في النص', 'f10'),
+    'mid_local':   ('يغلط في محلي main اللي انعرّف في الوسط', 'f10'),
     'pre_post':    ('يخلط بين ++x و x++', 'pre'),
     'str_change':  ('ينسى إن s[i] = تغيّر النص نفسه', 's2'),
     'find_pos':    ('يتجاهل pos في find', 's5'),
@@ -56,12 +56,36 @@ TAGS = {
     'calc':        ('غلطة حساب أو تتبع', None),
 }
 
+# (word, meaning); a word with no meaning is the heading of the group under it
+GLOSSARY_EXAM = [
+    ('كلمات تجي في نص السؤال', None),
+    ('code segment', 'قطعة من كود'),
+    ('output', 'اللي ينطبع على الشاشة. والـ`input` اللي يكتبه المستخدم'),
+    ('statement', 'أمر واحد في الكود، وغالبًا آخره `;`'),
+    ('declaration', 'السطر اللي تعرّف فيه متغير أو دالة، مثل `int x;`'),
+    ('initialize', 'تعطي المتغير أول قيمة له، مثل `int x = 0;`'),
+    ('call', 'تنادي الدالة، مثل `f(3);`'),
+    ('execute', 'ينفّذ. و `after execution` يعني بعد ما يشتغل الكود'),
+    ('body', 'الجسم: الأوامر اللي بين `{ }`'),
+    ('valid / invalid', 'صح / غلط'),
+    ('illegal', 'ما ينكتب كذا في C++'),
+    ('compile error', 'غلطة كتابة تمنع البرنامج يشتغل أصلًا'),
+    ('uppercase / lowercase', 'حرف كبير / حرف صغير'),
+    ('average', 'المتوسط: المجموع تقسيم العدد'),
+    ('until', 'لين. يعني يعيد لين يصير الشي'),
+    ('identify', 'حدّد'),
+    ('missing', 'ناقص. يعني كمّل الكود'),
+    ('specification', 'مواصفات الكلاس: جدول فيه الـattributes والدوال المطلوبة'),
+    ('sample run', 'مثال تشغيل: وش كتب المستخدم، ووش طلع له'),
+]
+
 GLOSSARY = [
+    ('النصوص والدوال', None),
     ('string', 'نص: حروف ورا بعض بين علامتي تنصيص "..."'),
     ('index', 'رقم الخانة في النص أو المصفوفة، يبدأ من 0'),
     ('function', 'دالة: كود له اسم تناديه وقت ما تبي'),
-    ('formal parameter', 'الباراميتر الشكلي: المتغير اللي في ترويسة الدالة ويستقبل القيمة'),
-    ('actual parameter', 'الباراميتر الفعلي: القيمة اللي ترسلها وقت النداء (ويسمونها argument)'),
+    ('formal parameter', 'المتغير اللي في ترويسة الدالة ويستقبل القيمة'),
+    ('actual parameter', 'القيمة اللي ترسلها وقت النداء (ويسمونها argument)'),
     ('return', 'ترجّع قيمة من الدالة وتنهيها فورًا'),
     ('void', 'نوع دالة ما ترجع قيمة'),
     ('prototype', 'سطر يعلن عن الدالة قبل main: ترويستها و ;'),
@@ -175,16 +199,16 @@ TRAPS = [
  ('s5', 'substr و find ما يغيّرون النص.', '`s.substr(0, 3);` لحالها ما تسوي شي'),
  ('s6', 'replace ممكن تطوّل النص بعد.', '`"ABCBC".replace(3, 1, "AB")` = `"ABCABC"`'),
  ('s7', 'cin يوقف عند المسافة.', '`Tim John` → `"Tim"`'),
- ('pre', 'switch بدون break يكمل للي تحته.', '`"FinalExam"`: 2 → 4 → 20 → 21'),
+ ('pre', 'switch بدون break يكمل للي تحته.', '`switch (2) { case 2: cout << "A"; case 3: cout << "B"; }` يطبع AB'),
  ('f2', 'ceil تطلع فوق و floor تنزل تحت، حتى مع السالب.', '`ceil(-22.9)` = -22'),
  ('f3', 'toupper ترجع رقم.', '`cout << toupper(\'a\');` يطبع 65'),
  ('f4', 'return تنهي الدالة، والقيمة تتحول لنوع الدالة.', '`int f() { return 7.9; }` ترجع 7'),
  ('f5', 'void ما تنحط في cout ولا بعد =.', '`cout << show(\'2\', 1);` غلط'),
  ('f5', 'int يدخل مكان float عادي.', '`smallest(a, b, 3)` صحيحة'),
- ('f7', 'الباراميتر نسخة.', '`f1(a, b)` ما تغيّر b حقت main'),
- ('f8', 'المصفوفة بالعنوان، وعنصرها لحاله نسخة.', '`modify(5, array, array[2])`'),
- ('f10', 'الباراميتر أو المحلي بنفس الاسم يغطي العام.', 'سؤال 36: `0 0 0 2`'),
- ('f10', 'الدالة ما تشوف محلي main.', 'سؤال 30: `2 3 8 5`'),
+ ('f7', 'الباراميتر نسخة.', '`void f(int n) { n = 9; }` بعد `f(x);` قيمة x مثل ما هي'),
+ ('f8', 'المصفوفة تنرسل بعنوانها، والخانة لحالها نسخة.', '`void f(int a[], int x) { a[0] = 9; x = 9; }` بعد `f(list, list[2]);` تتغيّر `list[0]` بس'),
+ ('f10', 'الباراميتر أو المحلي بنفس الاسم يغطي العام.', '`void f1(int a) { a++; }` تزيد نسختها، مو a العامة'),
+ ('f10', 'الدالة ما تشوف محلي main.', 'main فيها `int var = 5;`؟ الدالة `void f() { var++; }` تزيد var العامة، مو الـ5'),
 ]
 
 # reference card: (name, what, example, idea)
@@ -223,7 +247,7 @@ from ideas_oop import IDEAS_OOP  # noqa: E402
 TAGS.update(TAGS_LOOPS)
 TAGS.update(TAGS_ARRAYS)
 TAGS.update(TAGS_OOP)
-GLOSSARY = GLOSSARY_LOOPS + GLOSSARY_ARRAYS + GLOSSARY + GLOSSARY_OOP
+GLOSSARY = GLOSSARY_EXAM + GLOSSARY_LOOPS + GLOSSARY_ARRAYS + GLOSSARY + GLOSSARY_OOP
 IDEAS = IDEAS[:1] + IDEAS_LOOPS + IDEAS_ARRAYS + IDEAS[1:] + IDEAS_OOP          # IDEAS[0] is "before you start"
 _pre = [t for t in TRAPS if t[0] == 'pre']
 TRAPS = _pre + TRAPS_LOOPS + TRAPS_ARRAYS + [t for t in TRAPS if t[0] != 'pre'] + TRAPS_OOP

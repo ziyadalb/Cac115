@@ -5,7 +5,7 @@ from qlib import mcq, trace, table, write, fill, bank
 # ───────────────────────────── مدموج ─────────────────────────────
 trace('mx1', 'f7', 2, 'وش يطبع؟',
       [('Hello! hello', 's نسخة من w: تغيّرت وانطبعت داخل الدالة. و w في main باقية hello.', None),
-       ('Hello! Hello!', 'النص ينمرر نسخة مثل أي متغير عادي.', 'copy_param'),
+       ('Hello! Hello!', 'النص ينرسل نسخة مثل أي متغير عادي.', 'copy_param'),
        ('72ello! hello', 's[0] خانة حرف، فالرقم 72 ينحفظ فيها كحرف H.', 'toupper_int'),
        ('hello! hello', 'toupper تحوّل h إلى H.', 'calc')],
       0, {'t': 'out'},
@@ -140,7 +140,7 @@ mcq('m7', 's7', 1, 'المستخدم كتب `King Saud`. وش يطبع؟',
     0, {'t': 'out', 'stdin': 'King Saud\n'}, body=True,
     code='string s;\ngetline(cin, s);\ncout << s.length();')
 
-mcq('m9', 'f5', 2, 'الدالة `float area(float w, float h)`. أي استدعاء صحيح؟',
+mcq('m9', 'f5', 2, 'الدالة `float area(float w, float h)`. أي نداء صحيح؟',
     [('area(a, b);', 'قيمتين، و a الـint تتحول لـfloat.', None),
      ('area(b);', 'تبي قيمتين.', 'arg_count'),
      ('area(a, b, 1);', 'تبي قيمتين بس.', 'arg_count'),
@@ -152,7 +152,7 @@ mcq('m9', 'f5', 2, 'الدالة `float area(float w, float h)`. أي استدع
 trace('m10', 'f4', 2, 'وش يطبع؟',
       [('5 5', 'calc(3, 8): 8 - 3 = 5. calc(10, 4) = 6، بعدها calc(6, 1) = 5.', None),
        ('-5 5', '3 أصغر من 8، فالـif خطأ ويرجع b - a.', 'return_ends'),
-       ('5 6', 'فيه استدعاء ثاني: calc(6, 1).', 'nested'),
+       ('5 6', 'فيه نداء ثاني: calc(6, 1).', 'nested'),
        ('5 -5', 'calc(6, 1): 6 أكبر، فيرجع 6 - 1.', 'calc')],
       0, {'t': 'out'},
       code='int calc(int a, int b) {\n    if (a > b)\n        return a - b;\n    return b - a;\n}\nint main() {\n    cout << calc(3, 8) << " " << calc(calc(10, 4), 1);\n}')
@@ -166,10 +166,10 @@ trace('m11', 'f10', 3, 'وش يطبع؟',
       code='int k = 1;\nvoid f(int k) {\n    k = k * 10;\n    cout << k << " ";\n}\nvoid g() {\n    k = k * 10;\n    cout << k << " ";\n}\nint main() {\n    f(k);\n    g();\n    int k = 7;\n    f(k);\n    cout << k;\n}')
 
 trace('m12', 'f8', 3, 'وش يطبع؟',
-      [('6 8 8', 'أول استدعاء: 1+2+3 = 6 و x[0] صارت 6. الثاني: 6+2 = 8 و x[0] صارت 8.', None),
-       ('6 3 1', 'المصفوفة تنمرر بعنوانها، فـa[0] = s تغيّر x.', 'array_ref'),
-       ('6 8 6', 'الاستدعاء الثاني غيّر x[0] لـ8 قبل الطباعة.', 'array_ref'),
-       ('6 3 3', 'x[0] صارت 6 بعد أول استدعاء، فالثاني يجمع 6 + 2.', 'array_ref')],
+      [('6 8 8', 'أول نداء: 1+2+3 = 6 و x[0] صارت 6. الثاني: 6+2 = 8 و x[0] صارت 8.', None),
+       ('6 3 1', 'المصفوفة تنرسل بعنوانها، فـa[0] = s تغيّر x.', 'array_ref'),
+       ('6 8 6', 'النداء الثاني غيّر x[0] لـ8 قبل الطباعة.', 'array_ref'),
+       ('6 3 3', 'x[0] صارت 6 بعد أول نداء، فالثاني يجمع 6 + 2.', 'array_ref')],
       0, {'t': 'out'},
       code='int sumArr(int a[], int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++)\n        s += a[i];\n    a[0] = s;\n    return s;\n}\nint main() {\n    int x[4] = {1, 2, 3, 4};\n    int t = sumArr(x, 3);\n    int u = sumArr(x, 2);\n    cout << t << " " << u << " " << x[0];\n}')
 
@@ -200,7 +200,7 @@ trace('m18', 'f4', 3, 'وش يطبع؟',
 mcq('m19', 'f5', 2, 'وش يطبع؟',
     [('5', 'f(57) = 7. بعدها 7 + 8 = 15، و f(15) = 5.', None),
      ('15', 'الـ15 تنرسل لـf مرة ثانية.', 'nested'),
-     ('7', 'هذي f(57) بس، وبعدها فيه جمع واستدعاء ثاني.', 'nested'),
+     ('7', 'هذي f(57) بس، وبعدها فيه جمع ونداء ثاني.', 'nested'),
      ('1', '15 % 10 = 5.', 'calc')],
     0, {'t': 'out'},
     code='int f(int x) {\n    return x % 10;\n}\nint main() {\n    cout << f(f(57) + 8);\n}')
@@ -208,7 +208,7 @@ mcq('m19', 'f5', 2, 'وش يطبع؟',
 fill('m20', 'f5', 2, 'أكمل السطر عشان `big` تاخذ الأكبر بين `a` و `b + c` باستخدام larger.',
      'float larger(float x, float y) {\n    if (x >= y)\n        return x;\n    return y;\n}\nint main() {\n    float a, b, c;\n    cin >> a >> b >> c;\n    float big = ______________;\n    cout << big;\n}',
      'larger(a, b + c)', ['larger(b + c, a)'],
-     ['ترسل a و b + c كقيمتين', 'ما تكتب float داخل الاستدعاء'],
+     ['ترسل a و b + c كقيمتين', 'ما تكتب float داخل النداء'],
      ['arg_count', 'nested'],
      {'t': 'fill', 'template': 'float larger(float x, float y) { if (x >= y) return x; return y; }\nint main() {\n  float a, b, c;\n  cin >> a >> b >> c;\n  float big = @@;\n  cout << big;\n}',
       'cases': [('5 1 2\n', '5'), ('1 2 3\n', '5')]})

@@ -464,10 +464,10 @@ mcq('o7_q2', 'o7', 1, 'عندك `Book shelf[5];` وكل Book فيها دالة `
         'opts': ['shelf[2].show();', 'shelf.show(2);', 'shelf[3].show();', 'show(shelf[2]);']})
 
 trace('o7_q3', 'o7', 2, 'وش يطبع؟',
-      [('2 10 2', 'كل عنصر بدأ بـ1 من الـconstructor، و b[1] صار 5. بعدين اللوب ضاعف الكل.', None),
-       ('0 10 0', '`Box b[3];` تشغّل `Box()` لكل عنصر، فكلهم يبدون بـ1.', 'oop_ctor_auto'),
-       ('2 5 2', 'اللوب يضاعف كل العناصر، حتى b[1].', 'calc'),
-       ('1 10 1', 'اللوب يضاعف كل العناصر.', 'calc')],
+      [('2 10 2', 'كل خانة بدت بـ1 من الـconstructor، و b[1] صار 5. بعدين اللوب ضاعف الكل.', None),
+       ('0 10 0', '`Box b[3];` تشغّل `Box()` لكل خانة، فكلهم يبدون بـ1.', 'oop_ctor_auto'),
+       ('2 5 2', 'اللوب يضاعف كل الخانات، حتى b[1].', 'calc'),
+       ('1 10 1', 'اللوب يضاعف كل الخانات.', 'calc')],
       0, {'t': 'out'},
       code='class Box {\npublic:\n  int size;\n  Box();\n};\nBox::Box() {\n  size = 1;\n}\nint main() {\n  Box b[3];\n  b[1].size = 5;\n  for (int i = 0; i < 3; i++)\n    b[i].size = b[i].size * 2;\n  cout << b[0].size << " " << b[1].size << " " << b[2].size;\n}')
 

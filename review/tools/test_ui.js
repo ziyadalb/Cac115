@@ -1,6 +1,8 @@
 // Drives the built page in Chromium: every step of every idea at four sizes
 // (overflow, clipped text, console errors), then a click-through that answers
 // every question correctly, then the mock exam.
+// It also taps through every lab: the running line must stay on the screen, no code line may be cut,
+// and the "next lap" button must land on the right step.
 // usage: node tools/test_ui.js
 const { chromium } = require('playwright');
 const path = require('path');
@@ -57,7 +59,7 @@ const tooWide = () => {
     await page.addInitScript(() => localStorage.setItem('csc115-all', '1'));
     await page.goto(URL + '#home');
     const data = await page.evaluate(() => JSON.parse(document.getElementById('data').textContent));
-    const bad = []; let answered = 0;
+    const bad = []; let answered = 0, hints = 0;
     for (const r of [...data.ideas.map(i => i.id), ...BANKS, 'mixed']) {
       await page.goto(URL + '#' + r);
       await page.waitForTimeout(60);
@@ -72,7 +74,15 @@ const tooWide = () => {
           await page.click(card + ' [data-a="check"]');
           if (!(await page.$(card + ' .fb.ok'))) bad.push(qid);
         } else {
+          const want = q.kind === 'write' ? [q.explain, q.hint].filter(Boolean).length : 0;
+          for (let k = 1; k <= want; k++) {
+            await page.click(card + ' [data-a="hint"]');
+            if ((await page.$$(card + ' .hint')).length !== k) errors.push('hint ' + k + ' of ' + qid + ' does not show');
+          }
+          hints += want;
+          if (await page.$(card + ' [data-a="hint"]')) errors.push(qid + ' still offers a hint');
           await page.click(card + ' [data-a="reveal"]');
+          if (await page.$(card + ' .hint')) errors.push('the hints of ' + qid + ' stay after the answer');
           if (q.marks) {
             for (let k = 0; k < q.marks.length; k++) await page.click(card + ' [data-ck="' + k + '"]');
             await page.click(card + ' [data-a="grade"]');
@@ -92,7 +102,7 @@ const tooWide = () => {
     await page.click('#q-s5_q1 .opt[data-i="0"]').catch(() => {});
     const tagged = await page.evaluate(() => JSON.parse(localStorage.getItem('csc115-review-v1')).tags.find_pos);
     await ctx.close();
-    return { answered, bad, ticks, endNotes, tagged };
+    return { answered, bad, ticks, endNotes, tagged, hints };
   };
 
   const loopLabs = async () => {
@@ -117,6 +127,51 @@ const tooWide = () => {
     }
     await ctx.close();
     return laps;
+  };
+
+  // every lab inside the lessons: tap to the end and look at the screen after each tap
+  const labWalk = async (w, h, half) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await ctx.newPage(); listen(page, 'labs ' + w);
+    await page.goto(URL + '#home');
+    const stops = await page.evaluate(() => JSON.parse(document.getElementById('data').textContent).ideas.flatMap(i => {
+      let n = 0;
+      return i.blocks.flatMap(b => { if (b[0] === 'step') n++; return b[0] === 'lab' && /rooms|laps|solve/.test(b[1]) ? [[i.id + '-' + n, b[1], b[2]]] : []; });
+    }));
+    let taps = 0;
+    for (const [s, kind, id] of stops.filter((_, k) => k % 2 === half)) {
+      await page.evaluate(x => { location.hash = x; }, s); await page.waitForTimeout(40);
+      const r = await page.evaluate(([kind, id]) => {
+        const D = JSON.parse(document.getElementById('data').textContent), L = kind === 'solve' ? D.solves[id] : D.labs[id];
+        const lab = document.querySelector('.sec:not([hidden]) .lab.' + kind), q = s => lab.querySelector(s), top = () => document.querySelector('.top').getBoundingClientRect().bottom;
+        const at = () => +q('.cnt').textContent.split('/')[0], say = [];
+        window.scrollTo(0, window.scrollY + lab.getBoundingClientRect().top - top() - 6);
+        const n = +q('.cnt').textContent.split('/')[1];
+        for (let k = 1; k <= n; k++) {
+          const cp = q('.cpanel'), line = q('.ln.ex') || q('.ln.nx');
+          if (cp.scrollWidth > cp.clientWidth + 2) say.push('step ' + k + ': a code line is cut');
+          if (line && k > 1) {
+            const l = line.getBoundingClientRect(), c = cp.getBoundingClientRect();
+            const low = Math.min(c.bottom, q('.foot2').getBoundingClientRect().top), high = Math.max(c.top, top());
+            if (l.top < high - 2 || Math.min(l.bottom, l.top + 34) > low + 2) say.push('step ' + k + ': the running line is hidden');
+          }
+          if (k < n) q('[data-m="next"]').click();
+        }
+        if (at() !== n) say.push('ends at ' + at() + ' of ' + n);
+        if (kind === 'solve' ? !q('.runs .sample') : !/خلص/.test(q('.say').textContent)) say.push('does not say it is over');
+        const jump = q('[data-m="jump"]');
+        if (!L.jump) { if (getComputedStyle(jump).display !== 'none') say.push('an empty jump button'); }
+        else {
+          q('[data-m="reset"]').click();
+          for (const x of [...L.jump.at.filter(x => x > 0), n - 1]) { jump.click(); if (at() !== x + 1) { say.push('the jump lands on ' + at() + ', not ' + (x + 1)); break; } if (at() === n) break; }
+        }
+        return { n, say };
+      }, [kind, id]);
+      taps += r.n;
+      r.say.forEach(x => errors.push('lab ' + id + ' in #' + s + ' at ' + w + 'x' + h + ': ' + x));
+    }
+    await ctx.close();
+    return { labs: stops.filter((_, k) => k % 2 === half).length, taps };
   };
 
   const mock = async () => {
@@ -175,11 +230,14 @@ const tooWide = () => {
     return { at3, back, cont, all };
   };
 
-  const [a, laps, m, mv] = await Promise.all([answerAll(), loopLabs(), mock(), moving(), ...SIZES.flatMap(s => [walk(s, 0), walk(s, 1)])]);
+  const LABS = [[820, 1180], [1180, 820], [600, 1060]];
+  const [a, laps, m, mv, ...lw] = await Promise.all([answerAll(), loopLabs(), mock(), moving(), ...LABS.flatMap(([w, h]) => [labWalk(w, h, 0), labWalk(w, h, 1)]), ...SIZES.flatMap(s => [walk(s, 0), walk(s, 1)])]);
+  const walked = lw.slice(0, LABS.length * 2);
   await browser.close();
   console.log('screens checked at each of', SIZES.length, 'sizes:', steps);
   console.log('answered by clicking:', a.answered, '| wrong feedback on correct clicks:', a.bad.length ? a.bad : 'none');
   console.log('ideas ticked on the home page:', a.ticks, 'of', D.ideas.length - 1, '| labs that reach the end:', a.endNotes, '| wrong answer logged:', a.tagged, '| loop labs walked:', laps);
+  console.log('labs walked in the lessons:', walked[0].labs + walked[1].labs, 'at', LABS.length, 'sizes,', walked.reduce((x, y) => x + y.taps, 0), 'taps | hints opened:', a.hints);
   console.log('mock score before self-marking:', m.before, '| after, with', m.missed, 'marks left out:', m.after);
   console.log('moving:', JSON.stringify(mv));
   console.log('too wide:', wide.length ? wide.slice(0, 20) : 'none');

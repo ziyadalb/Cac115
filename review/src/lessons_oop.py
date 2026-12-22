@@ -22,15 +22,18 @@ TAGS_OOP = {
 }
 
 GLOSSARY_OOP = [
-    ('class', 'كلاس: قالب تسوي منه objects. فيه attributes ودوال'),
-    ('object', 'نسخة حقيقية من الكلاس، لها صناديقها وقيمها (وتسمى instance)'),
-    ('attribute', 'متغير داخل الكلاس، وكل object له نسخته منه (ويسمى data member)'),
-    ('member function', 'دالة داخل الكلاس، تشتغل على الـobject اللي ناداها'),
+    ('الكلاسات', None),
+    ('class', 'كلاس: تصميم تسوي منه objects. فيه attributes ودوال'),
+    ('object', 'شي حقيقي مسوّى من الكلاس، له صناديقه وقيمه (ويسمونه instance)'),
+    ('attribute', 'متغير داخل الكلاس، وكل object له صندوقه منه (ويسمونه data member)'),
+    ('member function', 'دالة داخل الكلاس، تشتغل على الـobject اللي قبل النقطة (ويسمونها method)'),
     ('UML', 'رسمة الكلاس: الاسم ثم الـattributes ثم الدوال. - يعني private و + يعني public'),
     ('access modifier', 'كلمة تحدد مين يوصل للعضو: public أو private'),
     ('public', 'عضو ينشاف من أي مكان، حتى main'),
     ('private', 'عضو ما يلمسه إلا دوال الكلاس نفسه'),
     ('information hiding', 'إخفاء البيانات: الـattributes تكون private والتعامل معها بدوال public'),
+    ('abstraction', 'تاخذ من الشي اللي يحتاجه برنامجك بس'),
+    ('message passing', 'تنادي دالة على object، كأنك ترسل له رسالة'),
     ('::', 'scope resolution operator: يربط الدالة بكلاسها في التعريف اللي برا الكلاس'),
     ('getter', 'دالة public ترجّع قيمة attribute (وتسمى accessor)'),
     ('setter', 'دالة public تغيّر قيمة attribute (وتسمى mutator)'),

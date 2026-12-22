@@ -20,6 +20,7 @@ TAGS_LOOPS = {
 }
 
 GLOSSARY_LOOPS = [
+    ('التكرار', None),
     ('loop', 'لوب: كود يتكرر (ويسمونه repetition)'),
     ('iteration', 'لفة وحدة من اللوب'),
     ('loop control variable', 'المتغير اللي يتحكم في اللوب، غالبًا i'),
