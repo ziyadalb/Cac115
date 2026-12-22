@@ -1190,7 +1190,8 @@ function viewHome() {
   const left = ids => { const d = ids.filter(q => S.ans[q]).length; return d ? `${d} من ${ids.length}` : `${ids.length} ${ids.length > 10 ? 'سؤال' : 'أسئلة'}`; };
   const chap = (ch, label, en, bank) => {
     const ids = D.ideas.filter(i => i.ch === ch), d = ids.filter(i => done(i.id)).length, mins = ids.reduce((a, i) => a + i.min, 0);
-    const time = mins > 90 ? `${Math.round(mins / 30) / 2} ساعات` : `${mins} دقيقة`;
+    const quarters = Math.round(mins / 15), h = (quarters + 1) >> 2;     // "an hour and a half", the way it is said
+    const time = mins < 60 ? `${mins} دقيقة` : ({1: 'ساعة', 2: 'ساعتين'}[h] || `${h} ساعات`) + ['', ' وربع', ' ونصف', ' إلا ربع'][quarters % 4];
     return `<section class="chap ch-${ch}"><header><h2>${label} <small>${en}</small></h2><p>${ids.length} أفكار · ${time}</p><div class="pb"><i style="width:${d / ids.length * 100}%"></i></div></header><ol>${ids.map((i, k) => `<li><a href="#${i.id}" class="${done(i.id) ? 'ok' : ''}"><i>${done(i.id) ? IC.ok : k + 1}</i><span class="md">${md(i.title)}</span></a></li>`).join('')}</ol><a class="bk" href="#${bank}">${PAGE[bank]}<span>${left(D.banks[bank])}</span></a></section>`;
   };
   main.innerHTML = `<div class="hero"><div class="hi2"><div class="htx"><h1>مراجعة الفاينل</h1><p>${CHAPS.map(c => c[1]).join('، و')}. كل فكرة خطوات قصيرة، وبعدها سؤال.</p>
