@@ -333,22 +333,6 @@ write('fb14', 'f4', 2, 'اكتب برنامج فيه دالتين: وحدة تط
       {'t': 'run', 'stdin': '10\n-15\n', 'out': 'Enter first number:Enter second number : The sum of 10 and -15 is :-5\nThe largest number is: 10'},
       src='ميد 2 (2019)')
 
-write('fb15', 'f8', 2, 'اكتب دالة `countBig` ترجع كم عنصر في المصفوفة أكبر من limit، وجرّبها في main.',
-      'Write a function int countBig(int list[], int size, int limit) that returns how many elements are greater than limit. Test it on {4, 9, 1, 12, 7} with limit = 5.',
-      'Bigger than 5: 3',
-      '#include <iostream>\nusing namespace std;\nint countBig(int list[], int size, int limit);\nint main() {\n    int nums[5] = {4, 9, 1, 12, 7};\n    cout << "Bigger than 5: " << countBig(nums, 5, 5);\n    return 0;\n}\nint countBig(int list[], int size, int limit) {\n    int count = 0;\n    for (int i = 0; i < size; i++)\n        if (list[i] > limit)\n            count++;\n    return count;\n}',
-      ['باراميتر المصفوفة بأقواس فاضية `int list[]`', 'العداد يبدأ 0 ويرجع بـ return', 'اللوب من 0 لين أقل من size', 'الاستدعاء يرسل اسم المصفوفة بدون أقواس: `countBig(nums, 5, 5)`'],
-      ['array_ref', 'loop_bound', 'return_ends'],
-      {'t': 'run', 'stdin': '', 'out': 'Bigger than 5: 3'})
-
-write('fb16', 'f4', 2, "اكتب دالة `passFail` ترجع 'P' للدرجة من 60 لين 100، و'F' من 0 لين أقل من 60، و'X' لأي درجة غلط.",
-      "Write a function char passFail(float score) that returns 'P' for 60 to 100, 'F' for 0 to less than 60, and 'X' otherwise. Print the result for 75, 40 and 120.",
-      'P F X',
-      '#include <iostream>\nusing namespace std;\nchar passFail(float score);\nint main() {\n    cout << passFail(75) << " " << passFail(40) << " " << passFail(120);\n    return 0;\n}\nchar passFail(float score) {\n    if (score >= 60 && score <= 100)\n        return \'P\';\n    else if (score >= 0 && score < 60)\n        return \'F\';\n    return \'X\';\n}',
-      ['نوع الدالة char', 'الشروط تغطي 0 و 60 و 100 بالضبط', 'كل حالة ترجع بـ return', 'الحالة الغلط (أقل من 0 أو أكثر من 100) ترجع X'],
-      ['return_ends', 'ret_type'],
-      {'t': 'run', 'stdin': '', 'out': 'P F X'})
-
 table('fb17', 'f10', 3, 'قيمة `total` **العامة** بعد كل سطر:',
       ' 1 #include <iostream>\n 2 using namespace std;\n 3 int total = 10;\n 4 void add(int total) {\n 5   total = total + 5;\n 6 }\n 7 void addGlobal(int n) {\n 8   total = total + n;\n 9 }\n10 int main() {\n11   add(total);\n12   addGlobal(3);\n13   int total = 1;\n14   addGlobal(total);\n15   total++;\n16 }',
       [('بعد السطر 11', ['10', '15', '5'], '10', 'add عندها باراميتر اسمه total، فتغيّر نسختها بس.'),
@@ -358,4 +342,95 @@ table('fb17', 'f10', 3, 'قيمة `total` **العامة** بعد كل سطر:',
       {'t': 'trace_global', 'lab': 'total_global', 'var': 'total', 'rows': [(11, 1), (12, 1), (14, 1), (15, 1)]},
       lab='total_global')
 
-bank('fbank', ['f10_q1', 'fb1', 'fb2', 'fb7', 'fb17', 'fb3', 'fb4', 'fb8', 'fb10', 'fb11', 'fb12', 'fb13', 'fb5', 'fb6', 'fb9', 'fb14', 'fb15', 'fb16'])
+RAISE_X = """#include <iostream>
+using namespace std;
+int raiseSalaries(float salary[], int size);
+int main() {
+    float salary[5];
+    for (int i = 0; i < 5; i++) {
+        cout << "Enter salary " << i + 1 << ": ";
+        cin >> salary[i];
+    }
+    int raised = raiseSalaries(salary, 5);
+    cout << "Raised: " << raised << endl;
+    cout << "New salaries:";
+    for (int i = 0; i < 5; i++)
+        cout << " " << salary[i];
+    return 0;
+}
+int raiseSalaries(float salary[], int size) {
+    int count = 0;
+    for (int i = 0; i < size; i++)
+        if (salary[i] < 1500) {
+            salary[i] = salary[i] * 1.05;
+            count++;
+        }
+    return count;
+}"""
+write('fb18', 'f8', 3, 'اكتب دالة `raiseSalaries` تزيد 5% على كل راتب أقل من 1500، وترجّع كم راتب زاد. و main تقرا 5 رواتب وتطبع النتيجة.',
+      'Write a function int raiseSalaries(float salary[], int size) that adds 5% to each salary if it is less than 1500, and returns the number of salaries that were raised. In main, read 5 salaries, call the function, then print the number and the new salaries. (6 marks)',
+      'Enter salary 1: 1000\nEnter salary 2: 1500\nEnter salary 3: 1400\nEnter salary 4: 3000\nEnter salary 5: 1200\nRaised: 3\nNew salaries: 1050 1500 1470 3000 1260',
+      RAISE_X,
+      ['الـprototype والترويسة: `int` و `float salary[]` و `int size`',
+       'اللوب فيه الشرط `< 1500`، ويغيّر `salary[i]` نفسها',
+       'العداد يبدأ 0، والـ`return` بعد اللوب',
+       'main تقرا الرواتب بلوب',
+       'النداء باسم المصفوفة بدون أقواس: `raiseSalaries(salary, 5)`، وتطبع الرواتب من نفس المصفوفة'],
+      ['array_ref', 'loop_bound', 'return_ends', 'proto'],
+      {'t': 'run', 'stdin': '1000\n1500\n1400\n3000\n1200\n',
+       'out': 'Enter salary 1: Enter salary 2: Enter salary 3: Enter salary 4: Enter salary 5: Raised: 3\nNew salaries: 1050 1500 1470 3000 1260'},
+      marks=[1, 2, 1, 1, 1], src='مبني على فاينل 2018 س3',
+      explain='الدالة تسوي شغلتين: تغيّر الرواتب، وترجّع العدد. المصفوفة تنرسل بعنوانها، فالرواتب الجديدة توصل main لحالها. والـ`return` للعدد بس.',
+      note='مفتاح 2018 كتب الشرط `<= 1500`، والسؤال يقول less than. الصح `<`، فاللي راتبه 1500 ما يزيد.')
+
+GRADE_X = """#include <iostream>
+using namespace std;
+char getGrade(float score);
+int main() {
+    float score;
+    int passed = 0;
+    cout << "Enter score: ";
+    cin >> score;
+    while (score != -999) {
+        char grade = getGrade(score);
+        if (grade == 'X')
+            cout << "Invalid input!" << endl;
+        else
+            cout << "Grade = " << grade << endl;
+        if (grade != 'X' && grade != 'F')
+            passed++;
+        cout << "Enter score: ";
+        cin >> score;
+    }
+    cout << "Passed: " << passed;
+    return 0;
+}
+char getGrade(float score) {
+    if (score >= 90 && score <= 100)
+        return 'A';
+    else if (score >= 80 && score < 90)
+        return 'B';
+    else if (score >= 70 && score < 80)
+        return 'C';
+    else if (score >= 60 && score < 70)
+        return 'D';
+    else if (score >= 0 && score < 60)
+        return 'F';
+    return 'X';
+}"""
+write('fb19', 'f4', 3, 'اكتب دالة `getGrade` ترجّع حرف التقدير، و main تقرا درجات لين يكتب المستخدم `-999`، وبعدها تطبع كم واحد نجح.',
+      "Write a function char getGrade(float score) that returns 'A' (90 to 100), 'B' (80 to less than 90), 'C' (70 to less than 80), 'D' (60 to less than 70), 'F' (0 to less than 60), or 'X' if the score is invalid. The main program keeps reading scores and printing the grade until the user enters -999, then prints how many passed. (6 marks)",
+      'Enter score: 85\nGrade = B\nEnter score: 120\nInvalid input!\nEnter score: 47.5\nGrade = F\nEnter score: 90\nGrade = A\nEnter score: -999\nPassed: 2',
+      GRADE_X,
+      ['الدالة نوعها `char`، ولها prototype قبل main',
+       'الشروط فيها `&&`، وما بينها فراغ: 90 تطلع A، و 89.5 تطلع B',
+       "الدرجة الغلط ترجّع `'X'`، و main تطبع Invalid input!",
+       'تقرا الدرجة قبل اللوب، ومرة ثانية في آخره، واللوب يوقف عند `-999`',
+       'العداد يزيد للناجح بس، وينطبع بعد اللوب'],
+      ['range_and', 'return_ends', 'ret_type', 'proto'],
+      {'t': 'run', 'stdin': '85\n120\n47.5\n90\n-999\n',
+       'out': 'Enter score: Grade = B\nEnter score: Invalid input!\nEnter score: Grade = F\nEnter score: Grade = A\nEnter score: Passed: 2'},
+      marks=[1, 2, 1, 1, 1], src='مبني على مثال getGrade في الشرائح (ج2 ش7 لين 9)',
+      explain='قسّمها اثنين: الدالة تحوّل رقم لحرف بس، ما تطبع ولا تقرا. و main تقرا وتطبع وتكرر. وليش القراءة مرتين؟ عشان أول درجة تنفحص قبل ما تدخل اللوب، فلو كتب `-999` من البداية ما ينحسب شي.')
+
+bank('fbank', ['f10_q1', 'fb1', 'fb2', 'fb7', 'fb17', 'fb3', 'fb4', 'fb8', 'fb10', 'fb11', 'fb12', 'fb13', 'fb5', 'fb6', 'fb9', 'fb14', 'fb18', 'fb19'])

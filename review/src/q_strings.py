@@ -273,31 +273,6 @@ mcq('sb8', 's6', 2, 'وش يطبع؟',
     0, {'t': 'out'}, body=True,
     code='string s = "Welcome";\ns.replace(5, 10, "X");\ncout << s;')
 
-write('sb9', 's4', 2, 'اكتب برنامج يقرأ كلمة ويطبعها معكوسة.',
-      'Write a program that reads a word from the user and prints it reversed.',
-      'Enter a word: Riyadh\nhdayiR',
-      '#include <iostream>\n#include <string>\nusing namespace std;\nint main() {\n    string word;\n    cout << "Enter a word: ";\n    cin >> word;\n    for (int i = word.length() - 1; i >= 0; i--)\n        cout << word[i];\n    return 0;\n}',
-      ['تقرأ الكلمة بـ cin', 'اللوب يبدأ من `word.length() - 1`', 'اللوب يوقف عند `i >= 0`', 'تطبع `word[i]` بدون مسافات'],
-      ['lastidx', 'loop_bound', 'loop_order'],
-      {'t': 'run', 'stdin': 'Riyadh\n', 'out': 'Enter a word: hdayiR'})
-
-write('sb10', 's4', 2, 'اكتب برنامج يقرأ كلمة ويطبع كم حرف كبير فيها، بدون ما تستخدم `isupper`.',
-      'Write a program that reads a word and prints the number of uppercase letters in it.',
-      'Enter a word: HappyDay\nUppercase: 2',
-      '#include <iostream>\n#include <string>\nusing namespace std;\nint main() {\n    string word;\n    int count = 0;\n    cout << "Enter a word: ";\n    cin >> word;\n    for (int i = 0; i < word.length(); i++)\n        if (word[i] >= \'A\' && word[i] <= \'Z\')\n            count++;\n    cout << "Uppercase: " << count;\n    return 0;\n}',
-      ['العداد يبدأ 0', 'الشرط فيه `&&` بين المقارنتين', 'اللوب من 0 لين أقل من `length()`', 'تطبع العداد بعد اللوب، مو داخله'],
-      ['range_and', 'loop_bound', 'idx1'],
-      {'t': 'run', 'stdin': 'HappyDay\n', 'out': 'Enter a word: Uppercase: 2'})
-
-fill('sb11', 's7', 2, 'أكمل الشرط عشان البرنامج يطبع `Tim John`.',
-     'string name = "TimJohn";\nint i;\nfor (i = 1; i < name.length(); i++)\n    if (______________________)\n        break;\nname.insert(i, " ");\ncout << name;',
-     "name.at(i) >= 'A' && name.at(i) <= 'Z'",
-     ["name[i] >= 'A' && name[i] <= 'Z'", 'isupper(name[i])'],
-     ['فيه `&&` بين المقارنتين', 'تقارن بـ`\'A\'` و`\'Z\'` الكبيرة'],
-     ['range_and'],
-     {'t': 'fill', 'body': True, 'template': 'string name = "TimJohn";\nint i;\nfor (i = 1; i < name.length(); i++)\n    if (@@)\n        break;\nname.insert(i, " ");\ncout << name;',
-      'cases': [('', 'Tim John')]})
-
 table('sb12', 's6', 3, 'وش قيمة `s` بعد كل سطر؟',
       ' 1  string s = "fun day";\n 2  s[0] = \'F\';\n 3  s.insert(3, "!");\n 4  s.replace(5, 3, "ay");\n 5  s = s.substr(0, 4);',
       [('بعد السطر 2', ['Fun day', 'fun day', 'Fun Day'], 'Fun day', 'الخانة 0 بس تغيّرت.'),
@@ -306,4 +281,45 @@ table('sb12', 's6', 3, 'وش قيمة `s` بعد كل سطر؟',
        ('بعد السطر 5', ['Fun!', 'Fun! ', 'Fun'], 'Fun!', 'أول 4 حروف.')],
       {'t': 'probe', 'body': True, 'program': 'string s = "fun day";\ns[0] = \'F\';\ncout << s << "|";\ns.insert(3, "!");\ncout << s << "|";\ns.replace(5, 3, "ay");\ncout << s << "|";\ns = s.substr(0, 4);\ncout << s << "|";'})
 
-bank('sbank', ['sb1', 'sb2', 's4_q1', 'sb5', 'sb6', 'sb7', 'sb8', 'sb12', 'sb3', 'sb11', 'sb9', 'sb10'])
+fill('sb14', 's4', 2, 'أكمل الشرط عشان البرنامج يعد الأرقام اللي في النص، ويطبع 7.',
+     'string id = "CSC115-2026";\nint count = 0;\nfor (int i = 0; i < id.length(); i++)\n    if (______________________)\n        count++;\ncout << count;',
+     "id[i] >= '0' && id[i] <= '9'",
+     ["id.at(i) >= '0' && id.at(i) <= '9'"],
+     ['فيه `&&` بين المقارنتين', "الأرقام بين علامتين: `'0'` و `'9'`، لأنها حروف في النص"],
+     ['range_and', 'char_num'],
+     {'t': 'fill', 'body': True, 'template': 'string id = "CSC115-2026";\nint count = 0;\nfor (int i = 0; i < id.length(); i++)\n    if (@@)\n        count++;\ncout << count;',
+      'cases': [('', '7')]},
+     explain="نفس فكرة الحرف الكبير: من `'A'` لين `'Z'` ورا بعض، ومن `'0'` لين `'9'` ورا بعض.")
+
+TIMJOHN_X = """#include <iostream>
+#include <string>
+using namespace std;
+int main() {
+    string name;
+    int i;
+    cout << "Enter name: ";
+    cin >> name;
+    for (i = 1; i < name.length(); i++)
+        if (name[i] >= 'A' && name[i] <= 'Z')
+            break;
+    int last = name.length() - i;
+    name.insert(i, " ");
+    cout << name << endl;
+    cout << "First name: " << i << " letters" << endl;
+    cout << "Last name: " << last << " letters";
+    return 0;
+}"""
+write('sb13', 's7', 3, 'اكتب برنامج يقرا اسم ملزوق، ويفصل الأول عن الأخير بمسافة، ويطبع كم حرف في كل واحد.',
+      'Write a C++ program that reads a full name combined in the format FirstnameLastname, where the last name always starts with an uppercase letter. The program prints the first name and the last name separated by a space, then the number of letters in each one. (5 marks)',
+      'Enter name: SaraAhmed\nSara Ahmed\nFirst name: 4 letters\nLast name: 5 letters',
+      TIMJOHN_X,
+      ['تقرا الاسم، و `i` معرّفة قبل اللوب عشان تستخدمها بعده',
+       "اللوب يبدأ من 1، والشرط `>= 'A' && <= 'Z'`، وبعده `break`",
+       'بعد اللوب: `name.insert(i, " ")` وتطبع الاسم',
+       'الأول عدد حروفه `i`، والأخير الطول ناقص `i`'],
+      ['range_and', 'idx1', 'replace_ins'],
+      {'t': 'run', 'stdin': 'SaraAhmed\n', 'out': 'Enter name: Sara Ahmed\nFirst name: 4 letters\nLast name: 5 letters'},
+      marks=[1, 2, 1, 1], src='مبني على مثال TimJohn في الشرائح',
+      explain='1. دوّر على ثاني حرف كبير، وابدأ من 1 عشان تتجاوز الأول.\n2. لما توقف، `i` هي مكان أول حرف في الاسم الأخير، وهي نفسها عدد حروف الأول.\n3. احسب طول الأخير قبل `insert`، لأن المسافة تزيد الطول واحد.')
+
+bank('sbank', ['sb1', 'sb2', 's4_q1', 'sb5', 'sb6', 'sb7', 'sb8', 'sb12', 'sb3', 'sb14', 'sb13'])

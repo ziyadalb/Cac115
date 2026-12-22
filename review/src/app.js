@@ -23,6 +23,10 @@ let ALL = false; try { ALL = !!localStorage.getItem('csc115-all'); } catch (e) {
 let S = {v: 1, ans: {}, tags: {}, last: null, mock: {cur: null, hist: []}};
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) S = Object.assign(S, s); } catch (e) {}
 S.mock = S.mock || {cur: null, hist: []};
+// an attempt saved on an older version of the mock no longer matches its questions
+if (S.mock.cur && S.mock.cur.k !== D.mkey) S.mock.cur = null;
+if (S.mock.last && S.mock.last.k !== D.mkey) S.mock.last = null;
+const full = qid => (D.q[qid].marks || [1]).reduce((a, b) => a + b, 0);
 let syncState = 'local';
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
@@ -76,10 +80,11 @@ function optText(t) {
 }
 
 /* ---------- question card ---------- */
+const marksText = n => `${n} ${n > 10 ? 'درجة' : 'درجات'}`;
 function qHead(q, num) {
-  const src = q.src ? `<span class="tag src">من ${esc(q.src)}</span>` : '';
+  const src = q.src ? `<span class="tag src">${q.src.startsWith('مبني') ? '' : 'من '}${esc(q.src)}</span>` : '';
   const st = S.ans[q.id] ? (S.ans[q.id].l ? `<span class="st0" style="color:var(--ok)">${IC.ok} حلّيته</span>` : `<span class="st0" style="color:var(--bad)">آخر مرة غلطت</span>`) : '';
-  return `<div class="qh"><span class="num">${num ? 'س' + num : ''}</span><span>${KIND[q.kind]}</span><span class="lv${q.level}">${LEVEL[q.level]}</span>${src}${st}</div>`;
+  return `<div class="qh"><span class="num">${num ? 'س' + num : ''}</span><span>${KIND[q.kind]}</span><span class="lv${q.level}">${LEVEL[q.level]}</span>${q.marks ? `<span>${marksText(full(q.id))}</span>` : ''}${src}${st}</div>`;
 }
 function specHTML(sp) {
   const tb = (head, rows) => `<div class="scroll"><table class="t"><thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -167,6 +172,7 @@ function card(qid, num, host, mode = 'learn', pre = null) {
     qa().innerHTML = h;
     if (pre) reveal();
   }
+  const got = () => $$('[data-ck].on', el).reduce((s, b) => s + q.marks[b.dataset.ck], 0);
   function reveal() {
     const b = $('[data-a="reveal"]', el); if (b) b.parentElement.remove();
     let h = `<h3 style="margin-top:12px">الحل</h3>${codeBlock(q.model)}`;
@@ -174,8 +180,9 @@ function card(qid, num, host, mode = 'learn', pre = null) {
     const vars = q.variants || [];
     if (vars.length) h += `<div class="md small">وهذي بعد صحيحة:</div>${vars.map(v => codeBlock(v)).join('')}`;
     if (q.note) h += `<div class="box note md">${md(q.note)}</div>`;
-    h += `<div class="md" style="font-weight:600;margin-top:10px">افحص حلك:</div><ul class="ckl">${(q.checklist || []).map((c, i) => `<li><button data-ck="${i}"><i></i><span class="md">${md(c)}</span></button></li>`).join('')}</ul>`;
-    h += `<div class="act self"><button class="btn" data-a="right" style="border-color:var(--ok)">${IC.ok} جبتها صح</button><button class="btn" data-a="wrong" style="border-color:var(--bad)">${IC.no} غلطت</button></div><div class="mt"></div>`;
+    h += `<div class="md" style="font-weight:600;margin-top:10px">${q.marks ? 'صحّح لنفسك: علّم على اللي سويته صح' : 'افحص حلك:'}</div><ul class="ckl">${(q.checklist || []).map((c, i) => `<li><button data-ck="${i}" aria-pressed="false"><i></i><span class="md">${md(c)}</span>${q.marks ? `<b class="pt">${q.marks[i]}</b>` : ''}</button></li>`).join('')}</ul>`;
+    if (q.marks) h += `<div class="act self"><span class="got">درجتك <b>0</b> من ${full(qid)}</span><button class="btn pri" data-a="grade">سجّل الدرجة</button></div><div class="small mute">توزيع الدرجات تقديري، مو من الجامعة.</div><div class="mt"></div>`;
+    else h += `<div class="act self"><button class="btn" data-a="right" style="border-color:var(--ok)">${IC.ok} جبتها صح</button><button class="btn" data-a="wrong" style="border-color:var(--bad)">${IC.no} غلطت</button></div><div class="mt"></div>`;
     $('.sol', el).innerHTML = h;
   }
   el.addEventListener('click', e => {
@@ -192,17 +199,24 @@ function card(qid, num, host, mode = 'learn', pre = null) {
       const c = $('[data-a="check"]', el); if (c) c.disabled = Object.keys(tableSel()).length < q.rows.length;
       return;
     }
-    if (t.dataset.ck != null) { t.classList.toggle('on'); $('i', t).innerHTML = t.classList.contains('on') ? '✓' : ''; return; }
+    if (t.dataset.ck != null) {
+      const on = t.classList.toggle('on');
+      $('i', t).innerHTML = on ? '✓' : ''; t.setAttribute('aria-pressed', on);
+      const g = $('.got b', el); if (g) g.textContent = got();
+      return;
+    }
     if (a === 'show') { options(); return; }
     if (a === 'check') { judgeTable(tableSel(), false); return; }
     if (a === 'again') { draw(); return; }
     if (a === 'reveal') { reveal(); return; }
-    if (a === 'right' || a === 'wrong') {
-      const ok = a === 'right';
-      if (mode === 'review') { el.dispatchEvent(new CustomEvent('selfmark', {bubbles: true, detail: {qid, ok}})); }
+    if (a === 'right' || a === 'wrong' || a === 'grade') {
+      const pts = a === 'grade' ? got() : a === 'right' ? full(qid) : 0, all = pts === full(qid);
+      const ok = pts >= full(qid) * .8;
+      if (a === 'grade') $$('[data-ck]', el).forEach(b => { b.disabled = true; });
+      if (mode === 'review') { el.dispatchEvent(new CustomEvent('selfmark', {bubbles: true, detail: {qid, ok, pts}})); }
       else record(qid, ok, null);
-      $('.self', el).innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}" style="flex:1"><div class="h">${ok ? 'ممتاز' : 'ولا يهمك، هذا وقت الغلط'}</div>${ok ? '' : '<div class="small">وش كانت غلطتك؟ (اختياري)</div>'}</div>`;
-      if (!ok) $('.mt', el).innerHTML = `<div class="mtags">${(q.mistakes || []).map(m => `<button data-mt="${m}">${esc(D.tags[m][0])}</button>`).join('')}</div>`;
+      $('.self', el).innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}" style="flex:1"><div class="h">${a === 'grade' ? `${pts} من ${full(qid)}` : ok ? 'ممتاز' : 'ولا يهمك، هذا وقت الغلط'}</div>${all ? '' : '<div class="small">وش كانت غلطتك؟ (اختياري)</div>'}</div>`;
+      if (!all) $('.mt', el).innerHTML = `<div class="mtags">${(q.mistakes || []).map(m => `<button data-mt="${m}">${esc(D.tags[m][0])}</button>`).join('')}</div>`;
       return;
     }
     if (t.dataset.mt) { const m = t.dataset.mt; const on = t.classList.toggle('on'); S.tags[m] = Math.max(0, (S.tags[m] || 0) + (on ? 1 : -1)); save(); return; }
@@ -591,15 +605,17 @@ function confirmBox(text, yes, fn) {
 }
 
 /* ---------- mock exam ---------- */
-const MOCK_MIN = 50;
+const MOCK_MIN = 60;
+const newMock = () => ({k: D.mkey, qs: D.banks.mock.slice(), sel: {}, flag: {}, i: 0, end: Date.now() + MOCK_MIN * 60000});
+const MOCK_FULL = D.banks.mock.reduce((a, q) => a + full(q), 0);
 let tick = null;
 function viewMock() {
   clearInterval(tick);
   const M = S.mock;
   if (!M.cur) {
     const last = M.hist[M.hist.length - 1];
-    main.innerHTML = `<div class="wrap"><h1>الاختبار التجريبي</h1><p class="lead">${D.banks.mock.length} سؤال جديد ما شفتها قبل: اختيارات وتتبع وكتابة، من الدروس الثلاثة. عندك ${MOCK_MIN} دقيقة. ما يطلع لك التصحيح إلا بعد ما تسلّم.</p><p class="md">أسئلة الكتابة: اكتب حلك في ورقة، وبعد التسليم تقارنه بالحل وتصحح نفسك.</p>${last ? `<p class="mute">آخر مرة: ${last.score} من ${last.total}.</p>` : ''}<div class="act"><button class="btn pri" id="go">ابدأ الاختبار</button>${M.last ? '<button class="btn" id="rv">راجع آخر اختبار</button>' : ''}</div>${pn('mock')}</div>`;
-    $('#go').addEventListener('click', () => { M.cur = {qs: D.banks.mock.slice(), sel: {}, flag: {}, i: 0, end: Date.now() + MOCK_MIN * 60000}; save(); viewMock(); });
+    main.innerHTML = `<div class="wrap"><h1>الاختبار التجريبي</h1><p class="lead">${D.banks.mock.length} سؤال من ${MOCK_FULL} درجة: اختيارات وتتبع وكتابة، من الدروس الثلاثة. عندك ${MOCK_MIN} دقيقة. ما يطلع لك التصحيح إلا بعد ما تسلّم.</p><p class="md">أسئلة الكتابة: اكتب حلك في ورقة، وبعد التسليم تقارنه بالحل وتصحح نفسك.</p>${last ? `<p class="mute">آخر مرة: ${last.score} من ${last.total}.</p>` : ''}<div class="act"><button class="btn pri" id="go">ابدأ الاختبار</button>${M.last ? '<button class="btn" id="rv">راجع آخر اختبار</button>' : ''}</div>${pn('mock')}</div>`;
+    $('#go').addEventListener('click', () => { M.cur = newMock(); save(); viewMock(); });
     if ($('#rv')) $('#rv').addEventListener('click', () => results(M.last));
     return;
   }
@@ -636,7 +652,7 @@ function submit() {
     else if (Q.kind === 'table') { const g = Q.rows.filter((r, i) => (v || {})[i] === r.ok).length; res[q] = {ok: g === Q.rows.length, tag: g === Q.rows.length ? null : Q.tag, pts: g / Q.rows.length}; }
     else res[q] = {ok: null, tag: null, pts: 0, self: true};
   });
-  const last = {t: Date.now(), qs: C.qs, sel: C.sel, res};
+  const last = {k: C.k, t: Date.now(), qs: C.qs, sel: C.sel, res};
   Object.entries(res).forEach(([q, r]) => { if (r.ok != null) record(q, r.ok, r.tag); });
   S.mock.last = last; S.mock.cur = null;
   pushHist(last); save();
@@ -644,7 +660,7 @@ function submit() {
 }
 function pushHist(last) {
   const score = Object.values(last.res).reduce((a, r) => a + r.pts, 0);
-  const h = {t: last.t, score: Math.round(score * 10) / 10, total: last.qs.length};
+  const h = {t: last.t, score: Math.round(score * 10) / 10, total: last.qs.reduce((a, q) => a + full(q), 0)};
   const i = S.mock.hist.findIndex(x => x.t === last.t);
   if (i >= 0) S.mock.hist[i] = h; else S.mock.hist.push(h);
 }
@@ -652,13 +668,14 @@ function results(last) {
   clearInterval(tick);
   const R = last.res, qs = last.qs;
   const score = Object.values(R).reduce((a, r) => a + r.pts, 0);
-  const pend = qs.filter(q => R[q].self && R[q].ok == null).length;
-  const grp = (f) => { const ids = qs.filter(f); return [ids.reduce((a, q) => a + R[q].pts, 0), ids.length]; };
-  const bars = [['النصوص', grp(q => IDEA[D.q[q].idea].ch === 'str')], ['الدوال', grp(q => IDEA[D.q[q].idea].ch === 'fn')], ['الكلاسات', grp(q => IDEA[D.q[q].idea].ch === 'oop')], ['اختيار', grp(q => D.q[q].kind === 'mcq')], ['تتبع', grp(q => D.q[q].kind === 'trace' || D.q[q].kind === 'table')], ['كتابة', grp(q => D.q[q].kind === 'write' || D.q[q].kind === 'fill')]];
+  const pendText = () => { const n = qs.filter(q => R[q].self && R[q].ok == null).length; return !n ? '' : n === 1 ? ' · باقي سؤال كتابة تصححه بنفسك تحت' : n === 2 ? ' · باقي سؤالين كتابة تصححهم بنفسك تحت' : ` · باقي ${n} أسئلة كتابة تصححها بنفسك تحت`; };
+  const grp = (f) => { const ids = qs.filter(f); return [ids.reduce((a, q) => a + R[q].pts, 0), ids.reduce((a, q) => a + full(q), 0)]; };
+  const bars = () => [['النصوص', grp(q => IDEA[D.q[q].idea].ch === 'str')], ['الدوال', grp(q => IDEA[D.q[q].idea].ch === 'fn')], ['الكلاسات', grp(q => IDEA[D.q[q].idea].ch === 'oop')], ['اختيار', grp(q => D.q[q].kind === 'mcq')], ['تتبع', grp(q => D.q[q].kind === 'trace' || D.q[q].kind === 'table')], ['كتابة', grp(q => D.q[q].kind === 'write' || D.q[q].kind === 'fill')]];
+  const barsHTML = () => bars().map(([n, [g, t]]) => t ? `<div><span>${n}</span><span class="tr"><i style="width:${g / t * 100}%"></i></span><span class="v">${Math.round(g * 10) / 10}/${t}</span></div>` : '').join('');
   const tags = {}; Object.values(R).forEach(r => { if (r.tag) tags[r.tag] = (tags[r.tag] || 0) + 1; });
   const top = Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  main.innerHTML = `<div class="wrap"><h1>نتيجة الاختبار التجريبي</h1><div class="score"><b>${Math.round(score * 10) / 10}</b><span class="lead">من ${qs.length}${pend ? ` · باقي ${pend} أسئلة كتابة تصححها بنفسك تحت` : ''}</span></div>
-  <div class="hb">${bars.map(([n, [g, t]]) => t ? `<div><span>${n}</span><span class="tr"><i style="width:${g / t * 100}%"></i></span><span class="v">${Math.round(g * 10) / 10}/${t}</span></div>` : '').join('')}</div>
+  main.innerHTML = `<div class="wrap"><h1>نتيجة الاختبار التجريبي</h1><div class="score"><b>${Math.round(score * 10) / 10}</b><span class="lead">من ${qs.reduce((a, q) => a + full(q), 0)}<span id="pend">${pendText()}</span></span></div>
+  <div class="hb" id="hb">${barsHTML()}</div>
   ${top.length ? `<h2>أكثر أغلاطك هنا</h2><div class="tl">${top.map(([t, n]) => { const [name, idea] = D.tags[t]; return `<${idea ? `a href="#${idea}"` : 'div class="it"'}><b>${esc(name)}</b><span class="cnt2">${n}</span></${idea ? 'a' : 'div'}>`; }).join('')}</div>` : ''}
   <h2>راجع إجاباتك</h2><div class="qs" id="qs"></div><div class="act"><button class="btn pri" id="again">اختبار جديد</button><a class="btn" href="#home" style="text-decoration:none">الرئيسية</a></div></div>`;
   const host = $('#qs');
@@ -670,8 +687,8 @@ function results(last) {
       const fb = $('.fbx', el); if (fb) fb.insertAdjacentHTML('afterbegin', '<div class="fb no"><div class="h">ما جاوبته</div></div>');
     }
   });
-  host.addEventListener('selfmark', e => { const {qid, ok} = e.detail; R[qid].ok = ok; R[qid].pts = ok ? 1 : 0; record(qid, ok, null); pushHist(last); save(); const b = $('.score b'); const sc = Object.values(R).reduce((a, r) => a + r.pts, 0); if (b) b.textContent = Math.round(sc * 10) / 10; });
-  $('#again').onclick = () => { S.mock.cur = {qs: D.banks.mock.slice(), sel: {}, flag: {}, i: 0, end: Date.now() + MOCK_MIN * 60000}; save(); location.hash = '#mock'; viewMock(); };
+  host.addEventListener('selfmark', e => { const {qid, ok, pts} = e.detail; R[qid].ok = ok; R[qid].pts = pts; record(qid, ok, null); pushHist(last); save(); const b = $('.score b'); const sc = Object.values(R).reduce((a, r) => a + r.pts, 0); if (b) b.textContent = Math.round(sc * 10) / 10; const p = $('#pend'); if (p) p.textContent = pendText(); const h = $('#hb'); if (h) h.innerHTML = barsHTML(); });
+  $('#again').onclick = () => { S.mock.cur = newMock(); save(); location.hash = '#mock'; viewMock(); };
 }
 
 /* ---------- router ---------- */

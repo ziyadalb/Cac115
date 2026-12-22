@@ -804,16 +804,6 @@ trace('m21', 'o5', 2, 'وش يطبع؟',
       0, {'t': 'out'},
       code='class Pen {\nprivate:\n  string color;\n  int ink;\npublic:\n  Pen();\n  Pen(string c);\n  void write(int n);\n  void show();\n};\nPen::Pen() {\n  color = "blue";\n  ink = 100;\n}\nPen::Pen(string c) {\n  color = c;\n  ink = 50;\n}\nvoid Pen::write(int n) {\n  ink = ink - n;\n}\nvoid Pen::show() {\n  cout << color << " " << ink << endl;\n}\nint main() {\n  Pen p1;\n  Pen p2("red");\n  p1.write(30);\n  p2.write(30);\n  p2.show();\n  p1.show();\n}')
 
-_CAR = 'class Car {\nprivate:\n  int speed;\npublic:\n  string model;\n  void setSpeed(int s);\n  int getSpeed();\n};'
-mcq('m22', 'o2', 1, 'على هالكلاس، أي سطر في main يطلع compile error؟',
-    [('c.model = "Camry";', 'model تحت public.', 'oop_private'),
-     ('c.setSpeed(120);', 'setSpeed دالة public.', 'oop_private'),
-     ('cout << c.speed;', 'speed تحت private، فـmain ما تقراها.', None),
-     ('cout << c.getSpeed();', 'getSpeed دالة public.', 'oop_private')],
-    2, {'t': 'compile_fail_one', 'harness': '#include <iostream>\n#include <string>\nusing namespace std;\n' + _CAR + '\nint main() {\n  Car c;\n  @@\n}',
-        'opts': ['c.model = "Camry";', 'c.setSpeed(120);', 'cout << c.speed;', 'cout << c.getSpeed();']},
-    code=_CAR)
-
 trace('m23', 'o6', 2, 'وش يطبع؟',
       [('15 10', 'b أخذ نسخة (5). a صارت 15، و b صارت 5 × 2 = 10.', None),
        ('15 30', 'b انسخت قبل ما a تزيد، فـb = 5 × 2.', 'oop_copy'),
@@ -822,52 +812,103 @@ trace('m23', 'o6', 2, 'وش يطبع؟',
       0, {'t': 'out'},
       code='class Score {\npublic:\n  int value;\n};\nint main() {\n  Score a, b;\n  a.value = 5;\n  b = a;\n  a.value = a.value + 10;\n  b.value = b.value * 2;\n  cout << a.value << " " << b.value;\n}')
 
-_STU = ('class Student {\nprivate:\n  int id;\npublic:\n  Student();\n  void setId(int i);\n  void display();\n};\n'
-        'Student::Student() {\n  id = 0;\n}\nvoid Student::setId(int i) {\n  id = i;\n}\nvoid Student::display() {\n  cout << id << " ";\n}\n'
-        'int main() {\n  Student list[4];\n  for (int i = 0; i < 4; i++)\n    list[i].setId(i + 1);\n  for (int i = 0; i < 4; i++)\n    %s\n}')
-fill('m24', 'o7', 1, 'كمّل السطر: اطبع كل الطلاب بنداء display على كل object.',
-     _STU % '______________', 'list[i].display();', [],
-     ['`list[i]` يختار الطالب', 'النقطة بعد الأقواس ثم `display()`'],
-     ['oop_array', 'oop_dot'],
-     {'t': 'fill', 'template': _STU % '@@', 'cases': [('', '1 2 3 4')]})
+_CAR = 'class Car {\n  int speed;\npublic:\n  string model;\n  Car(string m);\n  void setSpeed(int s);\n  int getSpeed();\n};\nint main() {\n  Car c("Camry");\n  %s\n}'
+mcq('m30', 'o4', 2, 'أي سطر **صحيح** نكتبه مكان `// ?` في main؟',
+    [('c.setSpeed(c.getSpeed() + 10);', 'الدالتين تحت public. getSpeed ترجّع السرعة، نزيد عليها 10، ونرسلها لـsetSpeed.', None),
+     ('c.speed = c.getSpeed() + 10;', 'ما فيه كلمة قبل speed، فهي private، و main ما تلمسها.', 'oop_default_private'),
+     ('cout << c.setSpeed(50);', 'setSpeed نوعها void، فما ترجّع شي ينطبع.', 'void_use'),
+     ('Car.setSpeed(50);', 'Car اسم الكلاس. الدالة تناديها على object: `c.setSpeed(50);`', 'oop_classobj')],
+    0, {'t': 'compile', 'harness': _CAR.replace('%s', '@@'),
+        'opts': ['c.setSpeed(c.getSpeed() + 10);', 'c.speed = c.getSpeed() + 10;', 'cout << c.setSpeed(50);', 'Car.setSpeed(50);']},
+    code=_CAR % '// ?', en='Which statement is valid in main?')
 
-BOOK_MODEL = '''#include <iostream>
+trace('m31', 'o7', 3, 'وش يطبع؟',
+      [('7 13', 'الـconstructor يحط 2 في كل خانة، واللوب يخليهم 2 و 3 و 4. بعدين list[1] = 3 + 4 = 7. والمجموع 2 + 7 + 4 = 13.', None),
+       ('3 5', '`Item list[3];` تشغّل الـconstructor لكل خانة، فالكل يبدأ من 2 مو من 0.', 'oop_ctor_auto'),
+       ('3 9', '`list[1].add(list[2].getQty())` زادت list[1] أربع.', 'oop_which_obj'),
+       ('9 17', 'i تبدأ من 0، فـlist[0] ما يزيد عليها شي.', 'loop_bound')],
+      0, {'t': 'out'},
+      code='class Item {\nprivate:\n  int qty;\npublic:\n  Item();\n  void add(int n);\n  int getQty();\n};\nItem::Item() {\n  qty = 2;\n}\nvoid Item::add(int n) {\n  qty = qty + n;\n}\nint Item::getQty() {\n  return qty;\n}\nint main() {\n  Item list[3];\n  int total = 0;\n  for (int i = 0; i < 3; i++)\n    list[i].add(i);\n  list[1].add(list[2].getQty());\n  for (int i = 0; i < 3; i++)\n    total = total + list[i].getQty();\n  cout << list[1].getQty() << " " << total;\n}')
+
+WORKER_X = """#include <iostream>
 #include <string>
 using namespace std;
-class Book {
+class Worker {
 private:
-  string title;
-  float price;
+  string name;
+  int hours;
+  float rate;
 public:
-  Book(string t, float p);
-  float getPrice();
-  void display();
+  Worker();
+  void setInfo(string n, int h, float r);
+  float pay();
+  void showInfo();
 };
-Book::Book(string t, float p) {
-  title = t;
-  price = p;
+Worker::Worker() {
+  name = "";
+  hours = 0;
+  rate = 0;
 }
-float Book::getPrice() {
-  return price;
+void Worker::setInfo(string n, int h, float r) {
+  name = n;
+  hours = h;
+  rate = r;
 }
-void Book::display() {
-  cout << title << ": " << price << " SR" << endl;
+float Worker::pay() {
+  return hours * rate;
+}
+void Worker::showInfo() {
+  cout << name << "\\t" << hours << "\\t" << rate << "\\t" << pay() << endl;
 }
 int main() {
-  Book b("C++", 75.5);
-  b.display();
-  cout << "Price: " << b.getPrice();
+  Worker list[50];
+  int n, h;
+  string name;
+  float r, total = 0;
+  cout << "How many workers: ";
+  cin >> n;
+  for (int i = 0; i < n; i++) {
+    cout << "Enter name: ";
+    cin >> name;
+    cout << "Enter hours: ";
+    cin >> h;
+    cout << "Enter rate: ";
+    cin >> r;
+    list[i].setInfo(name, h, r);
+  }
+  cout << "Name\\tHours\\tRate\\tPay" << endl;
+  for (int i = 0; i < n; i++) {
+    list[i].showInfo();
+    total = total + list[i].pay();
+  }
+  cout << "Total pay: " << total;
   return 0;
-}'''
-write('m25', 'o8', 2, 'اكتب كلاس Book فيه title و price (private)، وconstructor ياخذهم، و getPrice، و display. وفي main سوّ كتاب واطبعه.',
-      'Write a class Book with private title and price, a constructor that takes both, getPrice() and display(). In main, create a book and print it.',
-      'C++: 75.5 SR\nPrice: 75.5',
-      BOOK_MODEL,
-      ['title و price تحت private', 'الـconstructor بدون نوع رجوع، وباراميتراته بأسماء مختلفة', 'getPrice ترجّع price', 'كل تعريف برا الكلاس فيه `Book::`', 'main تسوي الكتاب بقيمتين وتنادي الدوال'],
-      ['oop_write', 'oop_scope', 'oop_getset'],
-      {'t': 'run', 'stdin': '', 'out': 'C++: 75.5 SR\nPrice: 75.5'})
+}"""
+write('m33', 'o8', 3, 'اكتب كلاس Worker حسب الجدولين. و main تقرا عدد العمال وبياناتهم، وتعرضهم، وتطبع مجموع الأجور.',
+      'Write a C++ program to create a class Worker with the following specification. In main, read the number of workers (50 at most), read the data of each worker, display all of them, then print the total pay. (10 marks)',
+      'How many workers: 2\nEnter name: Ahmed\nEnter hours: 40\nEnter rate: 50\nEnter name: Sara\nEnter hours: 30\nEnter rate: 62.5\nName    Hours   Rate    Pay\nAhmed   40      50      2000\nSara    30      62.5    1875\nTotal pay: 3875',
+      WORKER_X,
+      ['الكلاس: البيانات تحت `private:` والدوال تحت `public:`، و `;` بعد القوس',
+       'الـconstructor بدون نوع رجوع، ويحط قيم بداية',
+       'setInfo و showInfo برا الكلاس، وقبل كل اسم `Worker::`',
+       'pay نوعها `float` وترجّع `hours * rate`',
+       'مصفوفة `Worker list[50];`، وتقرا العدد',
+       'لوب يقرا في متغيرات عادية، بعدين `list[i].setInfo(name, h, r);`',
+       'لوب يعرض كل عامل، ويجمع `list[i].pay()`، والمجموع ينطبع بعد اللوب'],
+      ['oop_write', 'oop_scope', 'oop_array', 'oop_private', 'oop_ctor_rule'],
+      {'t': 'run', 'stdin': '2\nAhmed\n40\n50\nSara\n30\n62.5\n',
+       'out': 'How many workers: Enter name: Enter hours: Enter rate: Enter name: Enter hours: Enter rate: Name\tHours\tRate\tPay\nAhmed\t40\t50\t2000\nSara\t30\t62.5\t1875\nTotal pay: 3875'},
+      marks=[2, 1, 2, 1, 1, 2, 1],
+      spec={'name': 'Worker',
+            'private': [('name', 'string'), ('hours', 'integer'), ('rate', 'float')],
+            'public': [('Worker()', 'Default constructor.'),
+                       ('setInfo(string n, int h, float r)', 'Function to set the values of name, hours and rate.'),
+                       ('pay()', 'Function to calculate hours * rate with float return type.'),
+                       ('showInfo()', 'Function to display name, hours, rate and pay on the screen.')]},
+      explain='1. **الكلاس:** انقل الجدولين مثل ما هم.\n2. **main ما توصل للـprivate:** فتقرا الاسم والساعات والأجر في متغيرات عادية، وترسلها لـ`setInfo`.\n3. **المجموع:** `list[i].pay()` ترجّع رقم، فتقدر تجمعه في total.',
+      note='المسافات بين الأعمدة ما تفرق. المهم الترتيب والقيم.')
 
-BANKS['mock'] = BANKS['mock'] + ['m21', 'm22', 'm23', 'm24', 'm25']
+BANKS['mock'] = BANKS['mock'] + ['m21', 'm30', 'm23', 'm31', 'm33']
 
 # ───────────────────────────── تمارين داخل الشرح ─────────────────────────────
 # Exam-style writing inside the explanation, plus checkpoints.
@@ -1009,7 +1050,8 @@ write('o3_x', 'o3', 2, 'سؤال بأسلوب الفاينل: اكتب برنا�
                        ('area()', 'Function to calculate width * length with float return type.'),
                        ('perimeter()', 'Function to calculate 2 * (width + length) with float return type.'),
                        ('showData()', 'Function to display the width, length, area and perimeter on the screen.')]},
-      explain='نفس قالب سؤال student في فاينل 411: جدول private، وجدول دوال، و sample run. امش بالترتيب: الكلاس، بعدين تعريف كل دالة برا بـ`Rectangle::`، بعدين main. والرسائل (Enter width: وغيرها) انسخها من الـsample run.')
+      explain='نفس قالب سؤال student في فاينل 411: جدول private، وجدول دوال، و sample run. امش بالترتيب: الكلاس، بعدين تعريف كل دالة برا بـ`Rectangle::`، بعدين main. والرسائل (Enter width: وغيرها) انسخها من الـsample run.',
+      marks=[2, 2, 2, 1, 1])
 
 CLOCK_X = """#include <iostream>
 using namespace std;
@@ -1054,7 +1096,8 @@ write('o4_x', 'o4', 2, 'سؤال بأسلوب فاينل 2018: الكلاس و m
       ['oop_getset', 'range_and', 'oop_scope'],
       {'t': 'run', 'stdin': '', 'out': '03:15:05\n00:00:30\nHours: 0'},
       code=CLOCK_X % ('  // ...............', '  // ...............', '  // ...............'),
-      explain='هذا مثال Clock من الشرائح (ش78 و 80 و 81) بشكل سؤال 2018: setTime هي الـsetter اللي يحمي البيانات (25 و 70 صاروا 0)، و getHours هو الـgetter، و printTime دالة الطباعة.')
+      explain='هذا مثال Clock من الشرائح (ش78 و 80 و 81) بشكل سؤال 2018: setTime هي الـsetter اللي يحمي البيانات (25 و 70 صاروا 0)، و getHours هو الـgetter، و printTime دالة الطباعة.',
+      marks=[2, 1, 1, 2])
 
 trace('o6_q4', 'o6', 2, 'وش يطبع؟',
       [('23:30:15\n0:30:15', 'getCopy رجّعت نسخة من c2 وانحطت في c1. بعدها c2 زادت ساعة (24 تصير 0)، و c1 ما تتأثر.', None),

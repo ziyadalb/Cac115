@@ -258,6 +258,29 @@ def check_q(q):
 lesson_fail = []
 
 
+def placement():
+    """The place of the right answer must not give it away."""
+    groups = [[b[1] for b in i['blocks'] if b[0] == 'q'] + i['quick'] for i in lessons.IDEAS]
+    qs = qlib.arrange(groups + list(qlib.BANKS.values()))
+    out = []
+    for name, ids in [('ours', [i for i in qs if qlib.ours(qs[i])]), ('mock', qlib.BANKS['mock'])]:
+        n, rows = [0] * 4, [0] * 3
+        for i in ids:
+            q, src = qs[i], qlib.QUESTIONS[i]
+            if q.get('options'):
+                n[q['ans']] += 1
+                same = sorted(q['options'], key=str) == sorted(src['options'], key=str)
+                if not same or q['options'][q['ans']] != src['options'][src['ans']]:
+                    out.append('%s: arranging changed the answer' % i)
+            elif q['kind'] == 'table' and q['rows'][0]['choices'][0] != 'نعم':
+                for r in q['rows']:
+                    rows[r['choices'].index(r['ok'])] += 1
+        print('answer places, %s: a=%d b=%d c=%d d=%d | table choices %s' % ((name,) + tuple(n) + (rows,)))
+        if max(n) > sum(n) * .35 or min(n) < sum(n) * .15 or max(rows) > max(2, sum(rows) * .5):
+            out.append('%s: right answers are bunched in one place' % name)
+    return out
+
+
 def main():
     qs = [qlib.QUESTIONS[i] for i in qlib.ORDER]
     # every question is reachable from an idea or a bank, and every reference exists
@@ -346,8 +369,11 @@ def main():
         else:
             fails += 1
             print('FAIL    ', q['id'], res)
+    bunched = placement()
+    for m in bunched:
+        print('FAIL     placement:', m)
     print('\n%d questions, %d failed, %d manual | lesson examples failed: %d' % (len(qs), fails, manual, len(lesson_fail)))
-    return 1 if fails or orphans or lesson_fail else 0
+    return 1 if fails or orphans or lesson_fail or bunched else 0
 
 
 def _safe(q):

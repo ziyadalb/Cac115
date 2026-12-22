@@ -70,7 +70,15 @@ const tooWide = () => {
           for (let ri = 0; ri < q.rows.length; ri++) await page.click(card + ' .row[data-r="' + ri + '"] button[data-c="' + q.rows[ri].ok + '"]');
           await page.click(card + ' [data-a="check"]');
           if (!(await page.$(card + ' .fb.ok'))) bad.push(qid);
-        } else { await page.click(card + ' [data-a="reveal"]'); await page.click(card + ' [data-a="right"]'); }
+        } else {
+          await page.click(card + ' [data-a="reveal"]');
+          if (q.marks) {
+            for (let k = 0; k < q.marks.length; k++) await page.click(card + ' [data-ck="' + k + '"]');
+            await page.click(card + ' [data-a="grade"]');
+            const all = q.marks.reduce((x, y) => x + y, 0);
+            if (!(await page.$eval(card + ' .self', e => e.textContent)).includes(all + ' من ' + all)) bad.push(qid);
+          } else await page.click(card + ' [data-a="right"]');
+        }
         answered++;
       }
     }
@@ -103,9 +111,24 @@ const tooWide = () => {
     await page.click('#sb'); await page.click('.dlg [data-y]');
     const before = await page.$eval('.score b', e => e.textContent);
     for (const b of await page.$$('#qs [data-a="right"]')) await b.click();
-    const after = await page.$eval('.score b', e => e.textContent);
+    // miss one line of every marked question: the score must drop by exactly that line
+    let missed = 0;
+    for (const qid of ids.filter(x => data.q[x].marks)) {
+      for (let k = 1; k < data.q[qid].marks.length; k++) await page.click('#q-' + qid + ' [data-ck="' + k + '"]');
+      await page.click('#q-' + qid + ' [data-a="grade"]'); missed += data.q[qid].marks[0];
+    }
+    const after = await page.$eval('.score', e => e.textContent) + ' | bars: ' + await page.$$eval('#hb .v', e => e.map(x => x.textContent).join(' '));
+    // an attempt saved before the questions changed must not open on the new ones
+    const ctx2 = await browser.newContext();
+    await ctx2.addInitScript(() => localStorage.setItem('csc115-review-v1', JSON.stringify({ v: 1, ans: { s1_q1: { n: 1, f: 1, l: 1, t: 1 } }, tags: {}, last: null, mock: { hist: [{ t: 1, score: 20, total: 25 }], cur: { qs: ['m1', 'm2'], sel: { m1: 0 }, flag: {}, i: 0, end: Date.now() + 1e6 }, last: { t: 1, qs: ['m1'], sel: {}, res: {} } } })));
+    const p2 = await ctx2.newPage(); listen(p2, 'old attempt');
+    await p2.goto(URL + '#mock');
+    if (!(await p2.$('#go')) || await p2.$('#rv')) errors.push('an old mock attempt was opened');
+    const kept = await p2.evaluate(() => JSON.parse(localStorage.getItem('csc115-review-v1')).ans.s1_q1.l);
+    if (kept !== 1) errors.push('old progress was lost');
+    await ctx2.close();
     await ctx.close();
-    return { before, after };
+    return { before, after, missed };
   };
 
   // the way a student moves: next, next, back button, then return from home
@@ -113,7 +136,9 @@ const tooWide = () => {
     const ctx = await browser.newContext({ viewport: { width: 820, height: 1180 } });
     const page = await ctx.newPage(); listen(page, 'moving');
     await page.goto(URL + '#s5');
-    await page.click('.sec:not([hidden]) .go'); await page.click('.sec:not([hidden]) .go');
+    // the page changes step on hashchange, so wait for the new step before the next tap
+    await page.click('#sec-1 .go'); await page.waitForSelector('#sec-2:not([hidden]) .go');
+    await page.click('#sec-2 .go'); await page.waitForSelector('#sec-3:not([hidden])');
     const at3 = await page.evaluate(() => location.hash);
     await page.goBack(); await page.waitForTimeout(80);
     const back = await page.evaluate(() => [location.hash, document.querySelector('.sec:not([hidden])').id]);
@@ -130,7 +155,7 @@ const tooWide = () => {
   console.log('screens checked at each of', SIZES.length, 'sizes:', steps);
   console.log('answered by clicking:', a.answered, '| wrong feedback on correct clicks:', a.bad.length ? a.bad : 'none');
   console.log('ideas ticked on the home page:', a.ticks, 'of', D.ideas.length - 1, '| labs that reach the end:', a.endNotes, '| wrong answer logged:', a.tagged);
-  console.log('mock score before self-marking:', m.before, '| after:', m.after);
+  console.log('mock score before self-marking:', m.before, '| after, with', m.missed, 'marks left out:', m.after);
   console.log('moving:', JSON.stringify(mv));
   console.log('too wide:', wide.length ? wide.slice(0, 20) : 'none');
   console.log('errors:', errors.length ? errors.slice(0, 10) : 'none');

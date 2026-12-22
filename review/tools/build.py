@@ -4,7 +4,7 @@ python3 tools/build.py
 Re-traces any lab whose source is newer than its trace, turns each gdb stop
 into a display step with an Arabic note, and embeds everything as JSON.
 """
-import json, os, re, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -311,9 +311,13 @@ def main():
                 raise SystemExit('missing inline question %s in %s' % (qid, idea['id']))
             if qid in idea['quick']:
                 raise SystemExit('question %s is both inline and at the end of %s' % (qid, idea['id']))
+    placed = qlib.arrange([i['inq'] + i['quick'] for i in lessons.IDEAS] + list(qlib.BANKS.values()))
+    # a saved mock attempt remembers option numbers, so it only fits the mock it was taken on
+    mock = [[q, placed[q].get('ans'), [o[0] for o in placed[q].get('options') or []]] for q in qlib.BANKS['mock']]
     data = {
         'ideas': lessons.IDEAS,
-        'q': {qid: strip_q(qlib.QUESTIONS[qid]) for qid in qlib.ORDER},
+        'mkey': hashlib.sha1(json.dumps(mock).encode()).hexdigest()[:10],
+        'q': {qid: strip_q(placed[qid]) for qid in qlib.ORDER},
         'banks': qlib.BANKS,
         'tags': lessons.TAGS,
         'glossary': lessons.GLOSSARY,

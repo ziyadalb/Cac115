@@ -19,14 +19,6 @@ trace('mx2', 'f4', 3, 'وش يطبع؟',
       0, {'t': 'out'},
       code='int score(string s) {\n    int n = 0;\n    for (int i = 0; i < s.length(); i++) {\n        if (isupper(s[i]))\n            n += 2;\n        else if (s[i] == \' \')\n            return n;\n        else\n            n++;\n    }\n    return n;\n}\nint main() {\n    cout << score("CSC115") << " " << score("Go Home");\n}')
 
-write('mx3', 'f3', 2, 'اكتب دالة `countUpper` تستقبل نص وترجع عدد الحروف الكبيرة فيه، و main يقرأ كلمة ويطبع النتيجة.',
-      'Write a function countUpper that receives a string and returns the number of uppercase letters in it. Then write main that reads a word and prints the result.',
-      'Enter a word: HappyDay\nUppercase letters: 2',
-      '#include <iostream>\n#include <string>\n#include <cctype>\nusing namespace std;\nint countUpper(string s);\nint main() {\n    string word;\n    cout << "Enter a word: ";\n    cin >> word;\n    cout << "Uppercase letters: " << countUpper(word);\n    return 0;\n}\nint countUpper(string s) {\n    int count = 0;\n    for (int i = 0; i < s.length(); i++)\n        if (isupper(s[i]))\n            count++;\n    return count;\n}',
-      ['فيه prototype قبل main', 'نوع الباراميتر string', 'اللوب يبدأ من 0 ويوقف قبل `length()`', 'الدالة ترجّع count', 'الاستدعاء داخل cout'],
-      ['proto', 'loop_bound', 'return_ends'],
-      {'t': 'run', 'stdin': 'HappyDay\n', 'out': 'Enter a word: Uppercase letters: 2'})
-
 trace('mx4', 'f3', 2, 'وش يطبع؟',
       [('7', 'value ترجع 10 كل ما جا حرف صغير.', 'calc'),
        ('8', 'آخر حرف a صغير، فـvalue ترجع 10.', 'calc'),
@@ -51,15 +43,52 @@ fill('mx6', 's5', 3, 'أكمل سطر الـreturn عشان الدالة ترج�
      {'t': 'fill', 'template': 'string firstWord(string s) {\n    int p = s.find(" ");\n    if (p == -1)\n        return s;\n    return @@;\n}\nint main() { cout << firstWord("Hello there") << "," << firstWord("Single"); }',
       'cases': [('', 'Hello,Single')]})
 
-bank('mixed', ['mx1', 'mx5', 'mx2', 'mx4', 'mx6', 'mx3'])
+NAME_X = """#include <iostream>
+#include <string>
+#include <cctype>
+using namespace std;
+int countUpper(string s);
+string fixName(string s);
+int main() {
+    string name;
+    cout << "Enter a name: ";
+    cin >> name;
+    cout << "Uppercase letters: " << countUpper(name) << endl;
+    cout << "Fixed name: " << fixName(name) << endl;
+    cout << "Original: " << name;
+    return 0;
+}
+int countUpper(string s) {
+    int count = 0;
+    for (int i = 0; i < s.length(); i++)
+        if (isupper(s[i]))
+            count++;
+    return count;
+}
+string fixName(string s) {
+    s[0] = toupper(s[0]);
+    for (int i = 1; i < s.length(); i++)
+        s[i] = tolower(s[i]);
+    return s;
+}"""
+write('mx8', 'f3', 3, 'اكتب برنامج فيه دالتين: `countUpper` ترجّع كم حرف كبير في الاسم، و `fixName` ترجّع الاسم مرتّب: أول حرف كبير والباقي صغير.',
+      'Write a C++ program with two functions: int countUpper(string s) returns the number of uppercase letters in s, and string fixName(string s) returns s with the first letter in uppercase and all the other letters in lowercase. In main, read a name and print the results as shown in the sample run. (7 marks)',
+      'Enter a name: kHaLID\nUppercase letters: 4\nFixed name: Khalid\nOriginal: kHaLID',
+      NAME_X,
+      ['prototype للدالتين، والباراميتر `string`',
+       'countUpper: لوب من 0، و `isupper(s[i])`، والـ`return` بعد اللوب',
+       'أول حرف: `s[0] = toupper(s[0]);`',
+       'الباقي: لوب من 1 فيه `s[i] = tolower(s[i]);`',
+       'fixName نوعها `string` وترجّع s',
+       'النداءين داخل cout، والأصلي ينطبع من name مثل ما هو'],
+      ['proto', 'toupper_int', 'copy_param', 'return_ends'],
+      {'t': 'run', 'stdin': 'kHaLID\n', 'out': 'Enter a name: Uppercase letters: 4\nFixed name: Khalid\nOriginal: kHaLID'},
+      marks=[1, 2, 1, 1, 1, 1],
+      explain='`toupper` ترجّع رقم، بس لما تحفظه في `s[0]` يصير حرف، فما تحتاج `static_cast`. و s نسخة من name، فـfixName ترتّب نسختها والأصلي ما يتغيّر.')
+
+bank('mixed', ['mx1', 'mx5', 'mx2', 'mx4', 'mx6', 'mx8'])
 
 # ───────────────────────────── الاختبار التجريبي ─────────────────────────────
-mcq('m1', 's2', 1, 'وش يطبع؟',
-    [('y', 'R=0، i=1، y=2.', None),
-     ('i', 'العد يبدأ من 0.', 'idx1'),
-     ('a', 'الخانة 2 هي y.', 'idx1'),
-     ('d', 'الخانة 2 هي y.', 'calc')],
-    0, {'t': 'out'}, body=True, code='string s = "Riyadh";\ncout << s.at(2);')
 
 trace('m2', 's5', 2, 'وش يطبع؟',
       [('8 base', 't = "database" ثم D كبيرة. الطول 8، و substr(4, 4) أربع حروف من الخانة 4.', None),
@@ -111,13 +140,6 @@ mcq('m7', 's7', 1, 'المستخدم كتب `King Saud`. وش يطبع؟',
     0, {'t': 'out', 'stdin': 'King Saud\n'}, body=True,
     code='string s;\ngetline(cin, s);\ncout << s.length();')
 
-mcq('m8', 'f2', 1, 'وش يطبع؟',
-    [('7 8', 'floor تنزل (7)، و ceil تطلع (8).', None),
-     ('8 7', 'floor تنزل و ceil تطلع، مو العكس.', 'ceil_floor'),
-     ('7 7', 'ceil(7.01) تطلع لـ8 حتى لو الكسر صغير.', 'ceil_floor'),
-     ('8 8', 'floor(7.99) تنزل لـ7 حتى لو قريبة من 8.', 'ceil_floor')],
-    0, {'t': 'out'}, body=True, code='cout << floor(7.99) << " " << ceil(7.01);')
-
 mcq('m9', 'f5', 2, 'الدالة `float area(float w, float h)`. أي استدعاء صحيح؟',
     [('area(a, b);', 'قيمتين، و a الـint تتحول لـfloat.', None),
      ('area(b);', 'تبي قيمتين.', 'arg_count'),
@@ -151,14 +173,6 @@ trace('m12', 'f8', 3, 'وش يطبع؟',
       0, {'t': 'out'},
       code='int sumArr(int a[], int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++)\n        s += a[i];\n    a[0] = s;\n    return s;\n}\nint main() {\n    int x[4] = {1, 2, 3, 4};\n    int t = sumArr(x, 3);\n    int u = sumArr(x, 2);\n    cout << t << " " << u << " " << x[0];\n}')
 
-mcq('m13', 'f6', 1, 'أي prototype صحيح لدالة تستقبل حرف وما ترجع شي؟',
-    [('void show(char c);', 'void ونوع الباراميتر و ;.', None),
-     ('void show(char c)', 'الـprototype ينتهي بـ;.', 'proto'),
-     ('char show();', 'هذي ترجع حرف وما تستقبل شي.', 'void_use'),
-     ('show(char c);', 'ناقص نوع الرجوع void.', 'proto')],
-    0, {'t': 'compile', 'harness': '#include <iostream>\nusing namespace std;\n@@\nint main() { show(\'x\'); }\nvoid show(char c) { cout << c; }',
-        'opts': ['void show(char c);', 'void show(char c)', 'char show();', 'show(char c);']})
-
 table('m14', 'f10', 3, 'قيمة `g` **العامة** بعد كل سطر:',
       ' 1 #include <iostream>\n 2 using namespace std;\n 3 int g = 4;\n 4 int twice(int g) {\n 5   g = g * 2;\n 6   return g;\n 7 }\n 8 int main() {\n 9   g = twice(g);\n10   twice(g);\n11   g = g + twice(1);\n12   cout << g;\n13 }',
       [('بعد السطر 9', ['8', '4', '16'], '8', 'twice ترجع 8، و main تحفظها في العامة.'),
@@ -174,22 +188,6 @@ trace('m15', 'f3', 2, 'وش يطبع؟',
        ('12 m', 'toupper تحوّل m إلى M.', 'toupper_int')],
       0, {'t': 'out'}, body=True,
       code="char a = 'm';\ncout << toupper(a) - 'A' << \" \" << static_cast<char>(toupper(a));")
-
-write('m16', 'f8', 2, 'اكتب دالة `countEven` ترجع عدد الأرقام الزوجية في مصفوفة، وجرّبها على {3, 8, 10, 7, 6}.',
-      'Write a function int countEven(int list[], int size) that returns how many even numbers are in the array.',
-      'Even numbers: 3',
-      '#include <iostream>\nusing namespace std;\nint countEven(int list[], int size);\nint main() {\n    int nums[5] = {3, 8, 10, 7, 6};\n    cout << "Even numbers: " << countEven(nums, 5);\n    return 0;\n}\nint countEven(int list[], int size) {\n    int count = 0;\n    for (int i = 0; i < size; i++)\n        if (list[i] % 2 == 0)\n            count++;\n    return count;\n}',
-      ['`list[i] % 2 == 0` للزوجي', 'العداد يرجع بـ return بعد اللوب', 'الاستدعاء يرسل المصفوفة وحجمها'],
-      ['array_ref', 'loop_bound', 'return_ends'],
-      {'t': 'run', 'stdin': '', 'out': 'Even numbers: 3'})
-
-write('m17', 'f4', 2, 'اكتب دالة void اسمها `printLine` تطبع الحرف c عدد n مرات في سطر، وناديها مرتين.',
-      "Write a void function printLine(char c, int n) that prints c n times then a new line. Call printLine('*', 5) then printLine('-', 3).",
-      '*****\n---',
-      "#include <iostream>\nusing namespace std;\nvoid printLine(char c, int n);\nint main() {\n    printLine('*', 5);\n    printLine('-', 3);\n    return 0;\n}\nvoid printLine(char c, int n) {\n    for (int i = 1; i <= n; i++)\n        cout << c;\n    cout << endl;\n}",
-      ['نوع الدالة void وما فيها return بقيمة', 'اللوب يتكرر n مرة بالضبط', 'endl بعد اللوب مو داخله', 'الاستدعاء سطر لحاله'],
-      ['void_use', 'loop_bound'],
-      {'t': 'run', 'stdin': '', 'out': '*****\n---'})
 
 trace('m18', 'f4', 3, 'وش يطبع؟',
       [('Fin# Final Final', 'tag(w, 3): أول 3 حروف و #. tag(w, 9): 9 أكبر من الطول فترجع s. و w ما تغيّرت.', None),
@@ -215,4 +213,82 @@ fill('m20', 'f5', 2, 'أكمل السطر عشان `big` تاخذ الأكبر �
      {'t': 'fill', 'template': 'float larger(float x, float y) { if (x >= y) return x; return y; }\nint main() {\n  float a, b, c;\n  cin >> a >> b >> c;\n  float big = @@;\n  cout << big;\n}',
       'cases': [('5 1 2\n', '5'), ('1 2 3\n', '5')]})
 
-bank('mock', ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20'])
+trace('m26', 's2', 2, 'وش يطبع؟',
+      [('ah83', 'الطول 6. الخانة 3 هي a، والخانة 5 هي h. و `s[0] + 1` عملية حسابية: R رقمه 82، فتطلع 83.', None),
+       ('ahS', '`s[0] + 1` داخل cout تنطبع رقم، مو الحرف اللي بعده.', 'char_num'),
+       ('yd83', 'العد يبدأ من 0، فالخانة 3 هي a والخانة 5 هي h.', 'idx1'),
+       ('ahR1', '+ بين حرف ورقم تجمع، ما تلزق.', 'char_num')],
+      0, {'t': 'out'}, body=True,
+      code='string s = "Riyadh";\ncout << s[s.length() / 2] << s.at(s.length() - 1) << s[0] + 1;')
+
+trace('m27', 'f2', 2, 'وش يطبع؟',
+      [('12 -7 3', '2³ = 8 وزايد الجذر 4 = 12. و ceil تطلع فوق: `-7`. و fabs تعطي 3.8 و floor تنزلها 3.', None),
+       ('12 -8 3', 'مع السالب، فوق يعني أقرب للصفر: `ceil(-7.2)` = `-7`.', 'ceil_neg'),
+       ('12 -7 4', 'floor تنزل دايم، ما تقرّب: 3.8 تصير 3.', 'ceil_floor'),
+       ('10 -7 3', '`pow(2, 3)` هي 2×2×2 = 8، مو 2×3.', 'calc')],
+      0, {'t': 'out'}, body=True,
+      code='cout << pow(2, 3) + sqrt(16.0) << " "\n     << ceil(-7.2) << " " << floor(fabs(-3.8));')
+
+_SHIFT = '%s\nint main() {\n    char g = shift(\'B\', 3);\n    cout << g;\n}\nchar shift(char c, int n) {\n    return c + n;\n}'
+mcq('m28', 'f6', 2, 'أي سطر نحطه مكان الفراغ عشان البرنامج يشتغل ويطبع `E`؟',
+    [('char shift(char, int);', 'نفس النوع ونفس ترتيب الباراميترات، وينتهي بـ`;`. والأسماء مو لازمة.', None),
+     ('char shift(char c, int n)', 'ناقص `;` في الآخر.', 'proto'),
+     ('char shift(int, char);', 'الترتيب لازم يطابق الدالة: char أول، بعدين int.', 'arg_order'),
+     ('void shift(char c, int n);', 'نوع الرجوع لازم يطابق الدالة: char.', 'proto')],
+    0, {'t': 'value', 'target': 'E', 'harness': _SHIFT.replace('%s', '@@'),
+        'opts': ['char shift(char, int);', 'char shift(char c, int n)', 'char shift(int, char);', 'void shift(char c, int n);']},
+    code=_SHIFT % '______________________', en='Which statement should replace the blank?')
+
+trace('m29', 'f4', 2, 'وش يطبع؟',
+      [('10 5 16 8', '3 فردي: 10. و 10 زوجي: 5. و 5 فردي: 16. و 16 زوجي: 8. وكل مرة الراجع ينحفظ في x.', None),
+       ('3 10 5 16', 'الطباعة بعد النداء، فأول رقم ينطبع 10.', 'calc'),
+       ('10 10 10 10', '`x = step(x)` تحفظ الراجع في x، فكل لفة تبدأ من القيمة الجديدة.', 'copy_param'),
+       ('10 5 16 8 4', 'اللوب أربع لفات: i من 0 لين 3.', 'loop_bound')],
+      0, {'t': 'out'},
+      code='int step(int n) {\n    if (n % 2 == 0)\n        return n / 2;\n    return 3 * n + 1;\n}\nint main() {\n    int x = 3;\n    for (int i = 0; i < 4; i++) {\n        x = step(x);\n        cout << x << " ";\n    }\n}')
+
+AVG_X = """#include <iostream>
+using namespace std;
+float average(float marks[], int size);
+int countAbove(float marks[], int size, float avg);
+int main() {
+    float marks[5], avg;
+    for (int i = 0; i < 5; i++) {
+        cout << "Enter mark " << i + 1 << ": ";
+        cin >> marks[i];
+    }
+    avg = average(marks, 5);
+    cout << "Average: " << avg << endl;
+    cout << "Above average: " << countAbove(marks, 5, avg);
+    return 0;
+}
+float average(float marks[], int size) {
+    float sum = 0;
+    for (int i = 0; i < size; i++)
+        sum = sum + marks[i];
+    return sum / size;
+}
+int countAbove(float marks[], int size, float avg) {
+    int count = 0;
+    for (int i = 0; i < size; i++)
+        if (marks[i] > avg)
+            count++;
+    return count;
+}"""
+write('m32', 'f8', 3, 'اكتب برنامج فيه دالتين: `average` ترجّع متوسط الدرجات، و `countAbove` ترجّع كم درجة أعلى من المتوسط. و main تقرا 5 درجات وتطبع النتيجة.',
+      'Write a C++ program with two functions: float average(float marks[], int size) returns the average of the marks, and int countAbove(float marks[], int size, float avg) returns how many marks are greater than avg. In main, read 5 marks and print the results as shown in the sample run. (7 marks)',
+      'Enter mark 1: 60\nEnter mark 2: 90\nEnter mark 3: 75\nEnter mark 4: 80\nEnter mark 5: 70\nAverage: 75\nAbove average: 2',
+      AVG_X,
+      ['prototype للدالتين قبل main',
+       'average: المجموع يبدأ 0، ولوب يجمع، و `return sum / size;` بعد اللوب',
+       'countAbove: الشرط `> avg`، والعداد يرجع بعد اللوب',
+       'main تقرا الدرجات بلوب',
+       'النداء باسم المصفوفة بدون أقواس، وترسل المتوسط للدالة الثانية'],
+      ['array_ref', 'loop_bound', 'return_ends', 'proto'],
+      {'t': 'run', 'stdin': '60\n90\n75\n80\n70\n',
+       'out': 'Enter mark 1: Enter mark 2: Enter mark 3: Enter mark 4: Enter mark 5: Average: 75\nAbove average: 2'},
+      marks=[1, 2, 2, 1, 1],
+      explain='الدالتين ما تطبع ولا تقرا: كل وحدة ترجّع رقم، و main تطبعه. واحفظ المتوسط في avg مرة وحدة، بدل ما تحسبه من جديد كل لفة.')
+
+# 23 short questions (1 mark each) + m32 (7) + m33 (10) = 40 marks, like the 2018 and 2019 finals
+bank('mock', ['m26', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm27', 'm9', 'm10', 'm11', 'm12', 'm28', 'm14', 'm15', 'm29', 'm18', 'm19', 'm20', 'm32'])

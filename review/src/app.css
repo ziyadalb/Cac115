@@ -397,6 +397,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--c)}
 .ckl{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
 .ckl button{display:flex;gap:12px;align-items:center;width:100%;text-align:start;min-height:48px;padding:7px 14px;border-radius:12px;border:0;background:var(--panel)}
 .ckl button i{width:24px;height:24px;border-radius:7px;border:2px solid var(--mute);flex:none;display:grid;place-items:center;font-style:normal;font-size:14px}
+.ckl .pt{margin-inline-start:auto;font-weight:600;font-size:15px;color:var(--mute)}
+.ckl button:disabled{cursor:default;opacity:1;color:inherit}
+.got{font-weight:600;margin-inline-end:auto}
 .ckl button.on i{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .mtags{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .mtags button{min-height:44px;padding:4px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:14.5px}
