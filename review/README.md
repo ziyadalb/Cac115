@@ -6,14 +6,15 @@
 
 ## الملفات
 
-- `src/lessons.py`: الشرح، وأسماء الأغلاط، والقاموس، وورقة الفخاخ، والمرجع. ودرس الكلاسات في `src/lessons_oop.py`.
+- `src/ideas_core.py` (النصوص والدوال) و `src/ideas_oop.py` (الكلاسات): الشرح. كل فكرة خطوات، وكل خطوة نقطة وحدة. أنواع البلوكات مكتوبة في أول `ideas_core.py`.
+- `src/lessons.py` و `src/lessons_oop.py`: أسماء الأغلاط، والقاموس، وورقة الفخاخ، والمرجع، وعناوين المختبرات.
 - `src/q_strings.py` و `src/q_functions.py` و `src/q_oop.py` و `src/q_mixed.py`: الأسئلة، وكل سؤال معه طريقة إثبات جوابه.
 - `src/labs/*.cpp`: برامج مختبر الغرف.
-- `src/app.js` و `src/app.css` و `src/page.html`: الصفحة.
+- `src/app.js` و `src/app.css` و `src/page.html`: الصفحة. والرسومات في `src/figs.js`.
 - `tools/trace.py`: يشغّل كل برنامج تحت gdb سطر سطر ويسجّل المتغيرات، والـobjects بصناديقها، وعلى أي object تشتغل كل دالة.
-- `tools/verify.py`: يثبت جواب كل سؤال بالمترجم.
+- `tools/verify.py`: يثبت جواب كل سؤال بالمترجم، ومعه كل مخرج وكل سطر «صح أو غلط» في الشرح.
 - `tools/build.py`: يجمع كل شي في `index.html`.
-- `tools/test_ui.js`: يفتح الصفحة في متصفح ويحل كل الأسئلة.
+- `tools/test_ui.js`: يفتح كل خطوة في الصفحة على أربع مقاسات، ويحل كل الأسئلة والاختبار التجريبي.
 
 ## إعادة البناء
 
@@ -23,4 +24,4 @@ python3 tools/build.py       # gdb لازم يكون موجود
 node tools/test_ui.js        # Playwright
 ```
 
-لإضافة درس: أضف أفكاره في `src/lessons.py`، وأسئلته في ملف جديد يستورد `qlib`، واستورده في `tools/verify.py` و `tools/build.py`.
+لإضافة درس: أضف أفكاره في ملف `src/ideas_*.py` واربطه في `src/lessons.py`، وأسئلته في ملف جديد يستورد `qlib`، واستورده في `tools/verify.py` و `tools/build.py`.

@@ -20,6 +20,7 @@ PRELUDE = ('#include <iostream>\n#include <string>\n#include <cmath>\n#include <
 WORK = tempfile.mkdtemp(prefix='verify_')
 CACHE = {}
 LOCK = threading.Lock()
+KEY_LOCKS = {}          # one lock per program, so different programs compile side by side
 
 
 def norm(s):
@@ -42,7 +43,10 @@ def program(code, body=False):
 
 
 def compile_src(src, syntax_only=False):
+    key = hashlib.sha1((src + str(syntax_only)).encode()).hexdigest()[:16]
     with LOCK:
+        lk = KEY_LOCKS.setdefault(key, threading.Lock())
+    with lk:
         return _compile(src, syntax_only)
 
 
@@ -278,25 +282,60 @@ def main():
             for m in q['mistakes']:
                 if m not in lessons.TAGS:
                     print('UNKNOWN mistake tag', q['id'], m)
-    # every code example in the lessons that shows an output must print exactly that
-    for idea in lessons.IDEAS:
+    # what the lessons show must be true: outputs, right/wrong lines, string results
+    def bad(idea, msg):
+        print('FAIL     lesson %s: %s' % (idea['id'], msg))
+        lesson_fail.append(idea['id'])
+    def facts(idea):
+        shown = 0
+        if idea['blocks'][0][0] != 'step':
+            bad(idea, 'first block is not a step')
         for b in idea['blocks']:
-            if b[0] == 'code' and len(b) > 3 and b[3] is not None:
-                code = b[1]
-                src = program(code) if 'int main' in code else program(code, body=True)
+            code = out_want = None
+            if b[0] == 'code':
+                code, out_want = b[1], b[3]
+            elif b[0] == 'anno':
+                code, out_want = b[1], b[4]
+                if max(b[2]) > len(code.split('\n')):
+                    bad(idea, 'note on a line that does not exist: %r' % code[:40])
+            if code and out_want is not None:
                 try:
-                    out = run_src(src)
+                    out = run_src(program(code) if 'int main' in code else program(code, body=True))
                 except Exception as e:  # noqa: BLE001
-                    print('FAIL     lesson %s code example: %s' % (idea['id'], str(e)[:200]))
-                    lesson_fail.append(idea['id'])
-                    continue
-                if norm(out) != norm(b[3]):
-                    print('FAIL     lesson %s code example prints %r, page says %r' % (idea['id'], out, b[3]))
-                    lesson_fail.append(idea['id'])
-                else:
-                    print('ok       lesson %s code example' % idea['id'])
+                    bad(idea, str(e)[:300]); continue
+                shown += 1
+                if norm(out) != norm(out_want):
+                    bad(idea, 'code prints %r, page says %r' % (out, out_want))
+            if b[0] == 'vs' and len(b) > 2:
+                for ok, line, _ in b[1]:
+                    shown += 1
+                    got = compile_src(program(b[2].replace('@@', line)), syntax_only=True)[0]
+                    if got != ok:
+                        bad(idea, 'line %r compiles=%s, page says %s' % (line, got, ok))
+            if b[0] == 'fig' and b[1] == 'cells':
+                rows = b[2]
+                for k, r in enumerate(rows):
+                    line = r.get('l') or ''
+                    if not line.startswith('s.'):
+                        continue
+                    shown += 1
+                    if line.endswith(';'):
+                        out = run_src(program('string s = "%s";\n%s\ncout << s;' % (r['w'], line), body=True))
+                        if out != rows[k + 1]['w']:
+                            bad(idea, '%s gives %r, page shows %r' % (line, out, rows[k + 1]['w']))
+                    else:
+                        q = '"' if r['r'].startswith('"') else ''
+                        decl = 'string' if q else 'int'
+                        out = q + run_src(program('string s = "%s";\n%s r = %s;\ncout << r;' % (r['w'], decl, line), body=True)) + q
+                        if out != r['r']:
+                            bad(idea, '%s gives %s, page shows %s' % (line, out, r['r']))
+        return shown
+
+    with cf.ThreadPoolExecutor(max_workers=(os.cpu_count() or 4) + 2) as ex:
+        shown = sum(ex.map(facts, lessons.IDEAS))
+    print('lesson facts checked by the compiler:', shown)
     fails, manual = 0, 0
-    with cf.ThreadPoolExecutor(max_workers=8) as ex:
+    with cf.ThreadPoolExecutor(max_workers=(os.cpu_count() or 4) + 2) as ex:
         results = list(ex.map(lambda q: (q, _safe(q)), qs))
     for q, res in results:
         if res is None:

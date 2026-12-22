@@ -332,6 +332,8 @@ def main():
     page = open(os.path.join(ROOT, 'src', 'page.html'), encoding='utf-8').read()
     css = open(os.path.join(ROOT, 'src', 'app.css'), encoding='utf-8').read()
     js = open(os.path.join(ROOT, 'src', 'app.js'), encoding='utf-8').read()
+    figs = open(os.path.join(ROOT, 'src', 'figs.js'), encoding='utf-8').read()
+    js = js.replace('/*FIGS*/', figs)
     html = page.replace('/*CSS*/', css).replace('/*DATA*/', payload).replace('/*JS*/', js)
     out = os.path.join(ROOT, 'index.html')
     open(out, 'w', encoding='utf-8').write(html)

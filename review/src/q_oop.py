@@ -952,7 +952,7 @@ write('o8_w1', 'o8', 3, 'تمرين الشرائح: اكتب كلاس Account ح
       ['number و balance تحت private، وكل الدوال تحت public', 'الـconstructorين بدون نوع رجوع، والافتراضي يصفّر', 'withdraw تسحب بس إذا `balance >= amount`', 'setter و getter لكل attribute (أربع دوال)', 'كل تعريف برا الكلاس فيه `Account::`', 'main تسوي account1 بدون قيم و account2 بقيم، وتجرّب الدوال'],
       ['oop_write', 'oop_ctor_rule', 'oop_scope', 'oop_getset'],
       {'t': 'run', 'stdin': '', 'out': 'Account1 balance: 4400\nAccount2 balance: 6750'},
-      code='Account\n- number: int\n- balance: float\n+ Account()\n+ Account(int n, float b)\n+ deposit(float amount): void\n+ withdraw(float amount): void',
+      uml=['Account', ['- number: int', '- balance: float'], ['+ Account()', '+ Account(int n, float b)', '+ deposit(float amount): void', '+ withdraw(float amount): void']],
       src='الكلاسات ش61 لين 63',
       explain='1. **الكلاس:** من الـUML، اللي قدامه `-` تحت private، واللي قدامه `+` تحت public. وأضفت الـsetters والـgetters لأن نص السؤال طلبها.\n2. **الـconstructors:** الافتراضي يحط 0، والثاني ينسخ n و b.\n3. **التعريفات:** deposit تجمع، و withdraw تطرح بس إذا الرصيد يكفي، وكل setter وgetter سطر واحد.\n4. **main:** نفس الشريحة 63: account1 = 4600 - 200 = 4400، و account2 = 6200 + 550 = 6750.')
 
