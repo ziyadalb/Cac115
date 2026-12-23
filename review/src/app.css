@@ -1,6 +1,7 @@
 /* VOICE  a calm tutor: one point per screen, the note beside the line it explains
    PICTURE memory drawn as boxes, everywhere: string cells, variable rooms, object cards
-   COLOUR maroon for strings and the site, violet for functions, teal for classes; the same violet
+   COLOUR maroon for strings and the site, slate for selection, blue for loops, olive for arrays,
+          violet for functions, teal for classes; the same violet
           and teal mark called functions and objects inside the labs
    TYPE   Readex Pro (made for easy reading) with IBM Plex Mono for code */
 :root{color-scheme:light dark;
@@ -19,6 +20,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 .ch-fn{--c:var(--fn);--cb:var(--fn-bg);--cf:light-dark(#5b2fa3,#432377)}
 .ch-oop{--c:var(--obj);--cb:var(--obj-bg);--cf:light-dark(#0b6660,#0b4a46)}
+.ch-cond{--c:light-dark(#46566b,#b3c3d8);--cb:light-dark(#e9edf3,#1f2733);--cf:light-dark(#3c4b60,#2d394b)}
 .ch-lp{--c:light-dark(#1d5fa3,#8abaf3);--cb:light-dark(#e6f0fb,#15263c);--cf:light-dark(#1b5490,#173f69)}
 .ch-arr{--c:light-dark(#55670f,#c0d169);--cb:light-dark(#f0f4dc,#252b10);--cf:light-dark(#4c5d0d,#3b4712)}
 .ch-pre{--c:var(--glob);--cb:var(--glob-bg);--cf:light-dark(#7a4d00,#573700)}
@@ -71,7 +73,7 @@ h3{font-size:18px;font-weight:600;margin:24px 0 6px}
 .prea{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;background:var(--cb);color:var(--ink);text-decoration:none;border-radius:16px;padding:14px 18px}
 .prea b{color:var(--c);font-size:18px}.prea span{flex:1;font-size:15px}.prea svg{color:var(--c)}
 .chaps{display:grid;gap:18px;margin-top:18px}
-@media(min-width:1040px){.chaps{grid-template-columns:repeat(6,minmax(0,1fr))}.chap{grid-column:span 2}.chap:nth-child(-n+2){grid-column:span 3}}
+@media(min-width:1040px){.chaps{grid-template-columns:repeat(6,minmax(0,1fr))}.chap{grid-column:span 2}}
 .chap{border-radius:20px;overflow:hidden;background:var(--cb);display:flex;flex-direction:column}
 .chap header{background:var(--cf);color:#fff;padding:18px 20px 20px}
 .chap h2{margin:0;font-size:27px;line-height:1.3}.chap h2 small{font-size:15px;font-weight:400;opacity:.85;margin-inline-start:6px}.chap header p{margin:2px 0 0;font-size:14px;opacity:.9}
@@ -144,7 +146,7 @@ h3{font-size:18px;font-weight:600;margin:24px 0 6px}
 table.t{border-collapse:collapse;width:100%;font-size:16px;margin:14px 0}
 table.t th,table.t td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:start;vertical-align:top}
 table.t th{font-size:14px;color:var(--mute);font-weight:500}
-table.t td code{white-space:pre-wrap}
+table.t td code{white-space:pre-wrap}table.t td code.nw{white-space:nowrap}
 table.t tr:last-child td{border-bottom:0}
 table.t .gh th{font-size:18px;font-weight:600;color:var(--c);padding:30px 8px 8px}table.t .gh:first-child th{padding-top:8px}
 /* a program and the table that traces it, on the same screen */
@@ -358,10 +360,24 @@ pre.code{margin:14px 0;background:var(--code-bg);color:var(--code-ink);border-ra
 .sw.ex{background:#5c2632;border-color:#ff9fae}
 .sw.g{background:var(--glob-bg);border-color:var(--glob)}.sw.m{background:var(--main-bg);border-color:var(--main)}.sw.f{background:var(--fn-bg);border-color:var(--fn)}
 .sw.o{background:var(--obj-bg);border-color:var(--obj)}.sw.on{background:var(--bg);border-color:var(--fn);box-shadow:0 0 0 2px var(--fn)}
+/* road lab: the lines that ran are lit, the lines that were skipped fade */
+.rtip{margin:0;font-size:15px;color:var(--mute)}
+.rbar{position:sticky;top:61px;z-index:4;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 -18px 6px;padding:8px 18px 10px;background:var(--panel)}
+.rcols{display:grid;gap:22px 18px}
+@container (min-width:640px){.rcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rcol>b{display:block;margin-bottom:6px;font-size:15.5px}
+.road .cpanel{position:static;max-height:none}
+.road .ln{grid-template-columns:34px minmax(0,1fr) auto;align-items:center;min-height:28px;padding-right:10px}
+.road .ln.off{opacity:.46}
+.ck{display:inline-flex;align-items:center;gap:5px;margin-left:8px;border-radius:8px;padding:0 7px;font:500 13px/22px var(--f-ar);background:rgba(255,255,255,.13);color:var(--code-ink);white-space:nowrap}
+.ck code{font-size:12.5px}.ck svg{width:15px;height:15px}
+.ck.y{background:#15301f;color:#62d69d}.ck.f{background:#3a1915;color:#ff9184}.ck.in{background:#3d2f14;color:#f7cf94}
+.road .con{margin-top:8px}
+.rs{margin:8px 2px 0!important;font-size:15.5px;line-height:1.8}
 /* worked example */
 .solve .cpanel{max-height:min(66vh,640px)}
 .solve .cpanel .ln{display:block;padding-left:16px}.solve .cpanel .tx{display:block}
-@container (min-width:700px){.solve .rl{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+@container (min-width:700px){.solve .rl{grid-template-columns:minmax(0,1fr) minmax(0,1.42fr)}}
 .qask{background:var(--bg);border-radius:14px;padding:12px 16px;font-size:15.5px;line-height:1.85;text-align:left}
 .qask mark{background:#f7cf94;color:#221a10;border-radius:5px;padding:2px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .qask mark.was{background:none;color:inherit;padding:0;text-decoration:underline;text-decoration-color:var(--ok);text-decoration-thickness:2px;text-underline-offset:5px}
@@ -464,5 +480,5 @@ input[type=range]{width:100%;height:44px;accent-color:var(--c)}
 .pn a.nx{text-align:end}
 .sync{font-size:14px;color:var(--mute)}
 :focus-visible{outline:3px solid var(--main);outline-offset:2px}
-@media(max-width:600px){body{font-size:16.5px}.q .qb{padding:8px 14px 16px}.q .qh{padding:12px 14px 0}.lab .lb2,.legd{padding-inline:12px}.lab .lh{padding:12px 14px 0}.foot2{padding-inline:12px}.fig2,.anat{padding:14px}.cell{min-width:37px}.cell .v{height:42px;font-size:18px}table.t{font-size:14.5px}.hr{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table.t th,table.t td{padding-inline:5px}.rbar{margin-inline:-12px;padding-inline:12px}body{font-size:16.5px}.q .qb{padding:8px 14px 16px}.q .qh{padding:12px 14px 0}.lab .lb2,.legd{padding-inline:12px}.lab .lh{padding:12px 14px 0}.foot2{padding-inline:12px}.fig2,.anat{padding:14px}.cell{min-width:37px}.cell .v{height:42px;font-size:18px}table.t{font-size:14.5px}.hr{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

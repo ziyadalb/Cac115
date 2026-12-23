@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Misconception names, glossary, lab titles and notes, traps, reference.
 
-The explanation itself is in ideas_loops.py, ideas_arrays.py, ideas_core.py (before you
-start, strings, functions) and ideas_oop.py (classes).
+The explanation itself is in ideas_cond.py, ideas_loops.py, ideas_arrays.py, ideas_core.py (before
+you start, strings, functions) and ideas_oop.py (classes).
 Text uses a tiny markup: `code` for inline code, **bold** for emphasis.
 """
 
@@ -11,11 +11,11 @@ Text uses a tiny markup: `code` for inline code, **bold** for emphasis.
 TAGS = {
     'idx1':        ('يعد من 1 بدل 0', 's1'),
     'space':       ('ينسى إن المسافة والرقم حروف', 's1'),
-    'lastidx':     ('يحسب length() هو آخر رقم', 's1'),
+    'lastidx':     ('يحسب `length()` هو آخر رقم', 's1'),
     'char_num':    ('ينسى إن الحرف في الحساب يصير رقم', 's2'),
-    'concat_lr':   ('ينسى إن + يمشي من اليسار', 's3'),
-    'concat_space':('يحسب + تحط مسافة من عندها', 's3'),
-    'loop_bound':  ('يغلط في حد اللوب (< و <=)', 'r2'),
+    'concat_lr':   ('ينسى إن `+` يمشي من اليسار', 's3'),
+    'concat_space':('يحسب `+` تحط مسافة من عندها', 's3'),
+    'loop_bound':  ('يغلط في حد اللوب: `<` أو `<=`', 'r2'),
     'loop_order':  ('يغلط في ترتيب البناء (قدام أو ورا)', 's4'),
     'else_branch': ('ينسى إن اللي مو حرف يروح للـelse', 's4'),
     'substr_end':  ('يحسب رقم substr الثاني مكان نهاية', 's5'),
@@ -27,14 +27,18 @@ TAGS = {
     'too_long':    ('ينسى قاعدة «إذا الرقم كبير يكمل للنهاية»', 's6'),
     'swap_one':    ('ينسى إن swap تغيّر النصين', 's6'),
     'cin_space':   ('ينسى إن cin يوقف عند المسافة', 's7'),
-    'fallthrough': ('ينسى إن switch بدون break يكمل', 'pre'),
+    'fallthrough': ('ينسى إن `switch` بدون `break` تكمل', 'c5'),
     'ceil_floor':  ('يخلط بين ceil و floor', 'f2'),
     'ceil_neg':    ('يغلط في ceil و floor مع السالب', 'f2'),
     'nested':      ('ما يبدأ من الدالة اللي جوا', 'f5'),
     'toupper_int': ('ينسى إن toupper ترجع رقم', 'f3'),
     'return_ends': ('ينسى إن return تنهي الدالة', 'f4'),
     'int_div':     ('ينسى إن قسمة int تشيل الكسر', 'pre'),
-    'mod':         ('يغلط في % (باقي القسمة)', 'pre'),
+    'mod':         ('يغلط في `%` (باقي القسمة)', 'pre'),
+    'prec':        ('يغلط في ترتيب الحساب: الضرب والقسمة قبل الجمع', 'pre'),
+    'fmt':         ('يغلط في شكل الطباعة: سطر جديد أو عدد الخانات', 'pre'),
+    'comment':     ('ما يفرق بين اللي ينفذ واللي ما ينفذ في البرنامج', 'pre'),
+    'name_type':   ('يغلط في اسم المتغير أو نوعه', 'pre'),
     'ret_type':    ('ينسى إن القيمة تتحول لنوع الدالة', 'f4'),
     'void_use':    ('يستخدم دالة void كأنها ترجع قيمة', 'f5'),
     'arg_type':    ('يغلط في نوع القيمة المرسلة', 'f5'),
@@ -49,10 +53,10 @@ TAGS = {
     'same_name':   ('يحسب نفس الاسم يعني نفس المتغير', 'f10'),
     'global_hidden':('ينسى إن المحلي أو الباراميتر يغطي العام', 'f10'),
     'mid_local':   ('يغلط في محلي main اللي انعرّف في الوسط', 'f10'),
-    'pre_post':    ('يخلط بين ++x و x++', 'pre'),
-    'str_change':  ('ينسى إن s[i] = تغيّر النص نفسه', 's2'),
+    'pre_post':    ('يخلط بين `++x` و `x++`', 'pre'),
+    'str_change':  ('ينسى إن `s[i] =` تغيّر النص نفسه', 's2'),
     'find_pos':    ('يتجاهل pos في find', 's5'),
-    'range_and':   ("يكتب 'A' <= c <= 'Z' بدون &&", 's4'),
+    'range_and':   ("يكتب `'A' <= c <= 'Z'` بدون `&&`", 's4'),
     'calc':        ('غلطة حساب أو تتبع', None),
 }
 
@@ -189,6 +193,8 @@ from ideas_core import IDEAS  # noqa: E402
 TRAPS = [
  ('pre', '`x++` تستخدم القيمة القديمة، و`++x` تزيد أول.', '`int x = 5; cout << x++;` يطبع 5'),
  ('pre', 'قسمة int تشيل الكسر، و`%` باقي القسمة.', '`7 / 2` = 3، `7 % 2` = 1'),
+ ('pre', 'الضرب والقسمة والباقي قبل الجمع والطرح.', '`3 + 6 / 4.0 * 3` = 7.5'),
+ ('pre', '`fixed << setprecision(2)` يعني خانتين بعد الفاصلة، حتى لو أصفار.', '2.5 تنطبع `2.50`'),
  ('s1', 'أول خانة رقمها 0، وآخر خانة `length() - 1`.', '`"fun day"[4]` هي `d`'),
  ('s1', 'المسافة والأرقام حروف تنحسب.', '`"Final Exam".length()` = 10'),
  ('s2', 'الحرف داخل عملية حسابية يصير رقم.', '`cout << \'C\' + 1;` يطبع 68'),
@@ -199,7 +205,6 @@ TRAPS = [
  ('s5', 'substr و find ما يغيّرون النص.', '`s.substr(0, 3);` لحالها ما تسوي شي'),
  ('s6', 'replace ممكن تطوّل النص بعد.', '`"ABCBC".replace(3, 1, "AB")` = `"ABCABC"`'),
  ('s7', 'cin يوقف عند المسافة.', '`Tim John` → `"Tim"`'),
- ('pre', 'switch بدون break يكمل للي تحته.', '`switch (2) { case 2: cout << "A"; case 3: cout << "B"; }` يطبع AB'),
  ('f2', 'ceil تطلع فوق و floor تنزل تحت، حتى مع السالب.', '`ceil(-22.9)` = -22'),
  ('f3', 'toupper ترجع رقم.', '`cout << toupper(\'a\');` يطبع 65'),
  ('f4', 'return تنهي الدالة، والقيمة تتحول لنوع الدالة.', '`int f() { return 7.9; }` ترجع 7'),
@@ -238,17 +243,20 @@ REFERENCE = [
 ]
 
 # ───────────────────────────── the other chapters, in the order they are studied ─────────────────────────────
+from lessons_cond import TAGS_COND, GLOSSARY_COND, TRAPS_COND, REFERENCE_COND  # noqa: E402
 from lessons_loops import TAGS_LOOPS, GLOSSARY_LOOPS, TRAPS_LOOPS, REFERENCE_LOOPS  # noqa: E402
 from lessons_arrays import TAGS_ARRAYS, GLOSSARY_ARRAYS, TRAPS_ARRAYS, REFERENCE_ARRAYS  # noqa: E402
 from lessons_oop import TAGS_OOP, GLOSSARY_OOP, TRAPS_OOP, REFERENCE_OOP  # noqa: E402
+from ideas_cond import IDEAS_COND  # noqa: E402
 from ideas_loops import IDEAS_LOOPS  # noqa: E402
 from ideas_arrays import IDEAS_ARRAYS  # noqa: E402
 from ideas_oop import IDEAS_OOP  # noqa: E402
+TAGS.update(TAGS_COND)
 TAGS.update(TAGS_LOOPS)
 TAGS.update(TAGS_ARRAYS)
 TAGS.update(TAGS_OOP)
-GLOSSARY = GLOSSARY_EXAM + GLOSSARY_LOOPS + GLOSSARY_ARRAYS + GLOSSARY + GLOSSARY_OOP
-IDEAS = IDEAS[:1] + IDEAS_LOOPS + IDEAS_ARRAYS + IDEAS[1:] + IDEAS_OOP          # IDEAS[0] is "before you start"
+GLOSSARY = GLOSSARY_EXAM + GLOSSARY_COND + GLOSSARY_LOOPS + GLOSSARY_ARRAYS + GLOSSARY + GLOSSARY_OOP
+IDEAS = IDEAS[:1] + IDEAS_COND + IDEAS_LOOPS + IDEAS_ARRAYS + IDEAS[1:] + IDEAS_OOP          # IDEAS[0] is "before you start"
 _pre = [t for t in TRAPS if t[0] == 'pre']
-TRAPS = _pre + TRAPS_LOOPS + TRAPS_ARRAYS + [t for t in TRAPS if t[0] != 'pre'] + TRAPS_OOP
-REFERENCE = [REFERENCE_LOOPS, REFERENCE_ARRAYS] + REFERENCE + [REFERENCE_OOP]
+TRAPS = _pre + TRAPS_COND + TRAPS_LOOPS + TRAPS_ARRAYS + [t for t in TRAPS if t[0] != 'pre'] + TRAPS_OOP
+REFERENCE = [REFERENCE_COND, REFERENCE_LOOPS, REFERENCE_ARRAYS] + REFERENCE + [REFERENCE_OOP]

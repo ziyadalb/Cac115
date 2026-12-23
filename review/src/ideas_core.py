@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The strings and functions ideas, written as short steps.
+"""Before you start, strings and functions, written as short steps.
 
 An idea is a flat list of blocks. ('step', title) starts a new step: one point,
 one or two short sentences, and something to look at. Block kinds:
@@ -14,7 +14,7 @@ one or two short sentences, and something to look at. Block kinds:
   ('table', head, rows) ('rule', text) ('trap', text)
   ('side', code block, table block)   a program beside the table that traces it
   ('foot', text) ('xnote', text)      small print; xnote = used in exams but not in the slides
-  ('lab', kind, arg)                  str | rooms | laps | solve | numline | chars
+  ('lab', kind, arg)                  str | rooms | laps | road | solve | numline | chars
   ('anatomy', [(code, label)], body)  labelled parts (body None: no header/body line)
   ('uml', name, attrs, funcs) ('q', question_id)
 Text markup: `code`, **bold**.
@@ -24,37 +24,70 @@ from qlib import QUESTIONS
 IDEAS = [
 # ───────────────────────────── قبل تبدأ ─────────────────────────────
 {
- 'id': 'pre', 'ch': 'pre', 'min': 7,
- 'title': 'أربع أشياء تحتاجها قبل تبدأ',
- 'short': 'هذي من الدروس الأولى، وتطلع لك في كل الأقسام الجاية.',
+ 'id': 'pre', 'ch': 'pre', 'min': 16,
+ 'title': 'سبع أشياء تحتاجها قبل تبدأ',
+ 'short': 'من الدروس الأولى، وتطلع لك في كل الأقسام الجاية. اللي تعرفه حل سؤاله وعدّه.',
  'blocks': [
-  ('step', '`x++` تستخدم ثم تزيد، و `++x` تزيد ثم تستخدم'),
-  ('anno', 'int x = 5;\ncout << x++ << " ";\ncout << ++x;',
-   {2: 'يطبع 5 أول، وبعدها x تصير 6', 3: 'x تصير 7 أول، وبعدها يطبع 7'}, None, '5 7'),
-  ('p', 'ولو كان `x++` لحاله في سطر، ما يفرق عن `++x`.'),
-  ('table', ['تكتب', 'يعني'], [
-     ['`i++`', '`i = i + 1`'],
-     ['`i--`', '`i = i - 1`'],
-     ['`x += 3`', '`x = x + 3`'],
-     ['`x *= 2`', '`x = x * 2`'],
+  ('step', 'وش ينفذ من البرنامج، ووش لا؟'),
+  ('anno', '#include <iostream>\nusing namespace std;\nint main() {\n    // My first program\n    cout << "Welcome";\n    return 0;\n}',
+   {1: 'عشان يشتغل `cout` و `cin`', 3: 'البرنامج يبدأ من هنا', 4: 'تعليق (comment): ما ينفذ', 5: '`cout` تطبع، و `cin` تقرا', 6: 'تنهي البرنامج، وما تطبع شي'}, None, 'Welcome'),
+  ('q', 'pre_h1'),
+  ('foot', 'شرائح هالدروس ما وصلتني. فأخذت اللي جا منها في الواجب 2 وفي فاينل 422.'),
+
+  ('step', 'الأنواع والأسماء'),
+  ('table', ['النوع', 'وش يشيل', 'مثال'], [
+     ['`int`', 'عدد بدون فاصلة', '`int n = 3;`'],
+     ['`float` و `double`', 'عدد فيه فاصلة', '`float price = 2.5;`'],
+     ['`char`', 'حرف واحد', '`char c = \'A\';`'],
+     ['`string`', 'نص', '`string s = "Hello";`'],
+     ['`bool`', 'صح أو خطأ', '`bool found = true;`'],
   ]),
-
-  ('step', '`switch` بدون `break` ينزل على اللي تحته'),
-  ('anno', 'int val = 2;\nswitch (9) {\n  case 8: case 9: val = val + 2;\n  case 10: val = val * 5;\n  default: val++;\n}\ncout << val;',
-   {2: 'يدوّر على case 9', 3: 'لقاه، فيبدأ من هنا: 4', 4: 'ما فيه break، فينزل: 20', 5: 'وينزل بعد: 21'}, None, '21'),
-  ('p', 'ولو ما طابق ولا `case`، يبدأ من `default`.'),
-
-  ('step', 'كل حرف وراه رقم'),
-  ('p', 'اضغط أي حرف وشوف رقمه. وإذا دخل الحرف في عملية حسابية يصير رقمه: `\'A\' + 1` = 66.'),
-  ('lab', 'chars', 'num'),
-  ('p', 'الحروف الكبيرة تبدأ من 65، والصغيرة من 97. فالكبيرة أرقامها أصغر.'),
+  ('vs', [
+     (True, 'int total_1 = 0;', 'حروف وأرقام و `_`'),
+     (False, 'int 1total = 0;', 'الاسم ما يبدأ برقم'),
+     (False, 'int my total = 0;', 'ولا فيه مسافة'),
+     (False, 'const float PI = 3.14; PI = 3;', '`const` يعني ثابت: ما يتغيّر بعدين'),
+  ], 'int main() {\n    @@\n}'),
+  ('q', 'pre_h2'),
 
   ('step', 'قسمة `int` تشيل الكسر، و `%` تعطيك الباقي'),
   ('anno', 'cout << 7 / 2 << " ";\ncout << 7.0 / 2 << " ";\ncout << 7 % 2 << " ";\ncout << 568 % 10 << " ";\ncout << 568 / 10;',
    {1: 'الاثنين int: الكسر راح', 2: 'واحد فيه فاصلة: الكسر يطلع', 3: 'الباقي من القسمة', 4: 'آخر خانة في الرقم', 5: 'الرقم بدون آخر خانة'}, None, '3 3.5 1 8 56'),
   ('p', 'و `n % 2 == 0` يعني n عدد زوجي.'),
+
+  ('step', 'مين ينحسب أول؟'),
+  ('p', 'اللي بين الأقواس. ثم الضرب والقسمة والباقي، من اليسار. ثم الجمع والطرح.'),
+  ('anno', 'int a = 9, b = 4;\ncout << 2 + 6 / 4 * 2 << " ";\ncout << (double)a / b << " ";\ncout << (double)(a / b);',
+   {2: '`6 / 4` = 1، ثم `1 * 2` = 2، ثم زايد 2', 3: 'a صارت 9.0 قبل القسمة، فالكسر يطلع', 4: 'القسمة أول: 2. والكسر راح خلاص'}, None, '4 2.25 2'),
+  ('foot', 'هذي اسمها casting. و `(double)a` مثل `static_cast<double>(a)`.'),
+  ('q', 'pre_h3'),
+
+  ('step', '`x++` تستخدم ثم تزيد، و `++x` تزيد ثم تستخدم'),
+  ('anno', 'int x = 5;\ncout << x++ << " ";\ncout << ++x;',
+   {2: 'يطبع 5 أول، وبعدها x تصير 6', 3: 'x تصير 7 أول، وبعدها يطبع 7'}, None, '5 7'),
+  ('p', 'ولو كان `x++` لحاله في سطر، ما يفرق عن `++x`.'),
+  ('table', ['تكتب', 'يعني'], [
+     ['`i++` و `i--`', '`i = i + 1` و `i = i - 1`'],
+     ['`x += 3` و `x -= 3`', '`x = x + 3` و `x = x - 3`'],
+     ['`x *= 2`', '`x = x * 2`'],
+     ['`x %= 4`', '`x = x % 4`'],
+  ]),
+  ('q', 'pre_h4'),
+
+  ('step', 'كل حرف وراه رقم'),
+  ('p', 'اضغط أي حرف وشوف رقمه. وإذا دخل الحرف في عملية حسابية يصير رقمه: `\'A\' + 1` = 66.'),
+  ('lab', 'chars', 'num'),
+  ('p', 'الحروف الكبيرة تبدأ من 65، والصغيرة من 97. فالكبيرة أرقامها أصغر.'),
+  ('q', 'pre_q3'),
+
+  ('step', 'كيف تتحكم في شكل الطباعة؟'),
+  ('anno', 'double x = 3.14159;\ncout << "A\\nB" << endl;\ncout << "C:\\\\work" << endl;\ncout << fixed << setprecision(2) << x;',
+   {2: '`\\n` تنزل سطر، مثل `endl`', 3: '`\\\\` تطبع `\\` وحدة', 4: 'خانتين بعد الفاصلة'}, None, 'A\nB\nC:\\work\n3.14'),
+  ('p', 'مع `fixed`، الرقم اللي في `setprecision` هو كم خانة **بعد الفاصلة**، حتى لو كانت أصفار.'),
+  ('foot', 'تحتاج `#include <iomanip>`.'),
+  ('q', 'pre_h6'),
  ],
- 'quick': ['pre_q3', 'pre_q5', 'pre_q2', 'pre_q4'],
+ 'quick': ['pre_e7', 'pre_e7b', 'pre_e8', 'pre_e9'],
 },
 # ───────────────────────────── النصوص ─────────────────────────────
 {

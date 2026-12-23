@@ -12,16 +12,18 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, HERE)
 
 import qlib  # noqa: E402
-import q_strings, q_loops, q_arrays, q_functions, q_mixed, q_oop  # noqa: E402,F401
+import q_strings, q_cond, q_loops, q_arrays, q_functions, q_mixed, q_oop  # noqa: E402,F401
 import lessons  # noqa: E402
 from laps_data import LAPS  # noqa: E402
+from road_data import ROADS  # noqa: E402
 from hints import HINTS  # noqa: E402
 from solves import SOLVES  # noqa: E402
 import laps  # noqa: E402
+import roads  # noqa: E402
 import why  # noqa: E402
 from trace import trace  # noqa: E402
 
-TABLE_TAGS = {'r1_q2': 'lp_acc', 'lb7': 'mod', 'a2_q2': 'ar_update', 'a4_q1': 'ar_minmax', 'a5_q2': 'ar_swap', 'o2_q1': 'oop_private', 'f9_q1': 'scope', 'f10_q1': 'global_hidden', 'f10_q1v': 'global_hidden', 'fb17': 'global_hidden', 'm14': 'same_name', 'sb12': 'replace_ins'}
+TABLE_TAGS = {'c2_q1': 'cond_body', 'cb3': 'cond_elseif', 'c5_h9': 'fallthrough', 'r1_q2': 'lp_acc', 'lb7': 'mod', 'a2_q2': 'ar_update', 'a4_q1': 'ar_minmax', 'a5_q2': 'ar_swap', 'o2_q1': 'oop_private', 'f9_q1': 'scope', 'f10_q1': 'global_hidden', 'f10_q1v': 'global_hidden', 'fb17': 'global_hidden', 'm14': 'same_name', 'sb12': 'replace_ins'}
 
 
 def fmtv(v):
@@ -466,10 +468,11 @@ def main():
         'presets': lessons.STR_PRESETS,
         'solves': SOLVES,
         'labs': {**{lid: build_lab(lid, meta) for lid, meta in lessons.LABS.items()},
-                 **{lid: laps.build(lid, meta) for lid, meta in LAPS.items()}},
+                 **{lid: laps.build(lid, meta) for lid, meta in LAPS.items()},
+                 **{lid: roads.build(lid, meta) for lid, meta in ROADS.items()}},
     }
     # every lab an idea or question points to must exist
-    used = {b[2] for i in lessons.IDEAS for b in i['blocks'] if b[0] == 'lab' and b[1] in ('rooms', 'laps')}
+    used = {b[2] for i in lessons.IDEAS for b in i['blocks'] if b[0] == 'lab' and b[1] in ('rooms', 'laps', 'road')}
     used |= {q.get('lab') for q in qlib.QUESTIONS.values() if q.get('lab')}
     missing = used - set(data['labs'])
     if missing:
@@ -477,8 +480,8 @@ def main():
     shown = {b[2] for i in lessons.IDEAS for b in i['blocks'] if b[0] == 'lab' and b[1] == 'solve'}
     if shown != set(SOLVES):
         raise SystemExit('worked examples: %s' % (shown ^ set(SOLVES)))
-    if set(LAPS) - used:
-        raise SystemExit('loop labs nobody opens: %s' % (set(LAPS) - used))
+    if (set(LAPS) | set(ROADS)) - used:
+        raise SystemExit('labs nobody opens: %s' % ((set(LAPS) | set(ROADS)) - used))
     payload = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
     page = open(os.path.join(ROOT, 'src', 'page.html'), encoding='utf-8').read()
     css = open(os.path.join(ROOT, 'src', 'app.css'), encoding='utf-8').read()

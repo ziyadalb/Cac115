@@ -2,13 +2,14 @@
 // (overflow, clipped text, console errors), then a click-through that answers
 // every question correctly, then the mock exam.
 // It also taps through every lab: the running line must stay on the screen, no code line may be cut,
-// and the "next lap" button must land on the right step.
+// and the "next lap" button must land on the right step. In the road labs every value is tapped: the lines
+// that light up, the tests and the output must be the ones the program gave.
 // usage: node tools/test_ui.js
 const { chromium } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
 const SIZES = [['ipad-land', 1180, 820, 'light'], ['ipad-port', 820, 1180, 'light'], ['ipad-dark', 820, 1180, 'dark'], ['phone', 400, 860, 'light']];
-const BANKS = ['lbank', 'abank', 'sbank', 'fbank', 'obank'];
+const BANKS = ['cbank', 'lbank', 'abank', 'sbank', 'fbank', 'obank'];
 const PAGES = ['home', ...BANKS, 'mixed', 'mock', 'traps', 'ref', 'words', 'mistakes'];
 
 // anything wider than the window that is not inside its own scroller
@@ -21,6 +22,8 @@ const tooWide = () => {
     while (p && p !== document.body) { if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX)) { ok = true; break; } p = p.parentElement; }
     if (!ok) { out.push(e.tagName + '.' + (e.getAttribute('class') || '') + ' ' + Math.round(r.left) + '..' + Math.round(r.right)); if (out.length > 2) break; }
   }
+  // a table whose last column can only be seen by dragging it
+  for (const e of document.querySelectorAll('.sec:not([hidden]) .scroll')) if (e.clientWidth && e.scrollWidth > e.clientWidth + 2) out.push('a cut table, ' + e.scrollWidth + ' in ' + e.clientWidth);
   return out;
 };
 
@@ -174,6 +177,49 @@ const tooWide = () => {
     return { labs: stops.filter((_, k) => k % 2 === half).length, taps };
   };
 
+  // the road labs: before a tap nothing is given away; after it, the page shows exactly what ran
+  const roads = async (w, h) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await ctx.newPage(); listen(page, 'roads ' + w);
+    await page.goto(URL + '#home');
+    const stops = await page.evaluate(() => JSON.parse(document.getElementById('data').textContent).ideas.flatMap(i => {
+      let n = 0;
+      return i.blocks.flatMap(b => { if (b[0] === 'step') n++; return b[0] === 'lab' && b[1] === 'road' ? [[i.id + '-' + n, b[2]]] : []; });
+    }));
+    let taps = 0;
+    for (const [s, id] of stops) {
+      await page.evaluate(x => { location.hash = x; }, s); await page.waitForTimeout(40);
+      const r = await page.evaluate(id => {
+        const L = JSON.parse(document.getElementById('data').textContent).labs[id], say = [];
+        const lab = document.querySelector('.sec:not([hidden]) .lab.road'), all = (q, e = lab) => [...e.querySelectorAll(q)];
+        if (all('.ln.ex, .ln.off, .ck').length || all('.con').some(e => e.textContent !== '؟')) say.push('gives the answer before a tap');
+        L.values.forEach((v, k) => {
+          all('.rbar button')[k].click();
+          all('.rcol').forEach((col, c) => {
+            const run = L.codes[c].runs[k], where = L.name + ' = ' + v + ', code ' + (c + 1) + ': ';
+            all('.ln', col).forEach((ln, i) => {
+              const on = run.ln[i + 1], now = ln.classList.contains('ex') ? 'ran' : ln.classList.contains('off') ? 'skipped' : 'passed';
+              if (now !== (!on ? 'skipped' : on[0] === 'x' ? 'ran' : 'passed')) say.push(where + 'line ' + (i + 1) + ' is shown as ' + now);
+              if (on && on[0] === 't' && !ln.querySelector(on[2] ? '.ck.y' : '.ck.f')) say.push(where + 'line ' + (i + 1) + ' has the wrong test');
+            });
+            if (all('.con', col)[0].textContent !== (run.out || 'ما طبع شي')) say.push(where + 'prints ' + all('.con', col)[0].textContent);
+            const cp = all('.cpanel', col)[0], box = cp.getBoundingClientRect();
+            if (cp.scrollWidth > cp.clientWidth + 2) say.push(where + 'a code line is cut');
+            all('.ck', cp).forEach(e => { const b = e.getBoundingClientRect(), t = e.parentElement.children[1].getBoundingClientRect(); if (b.right > box.right + 1 || (b.left < t.right - 1 && Math.abs(b.top - t.top) < 14)) say.push(where + 'a mark covers the code'); });
+          });
+        });
+        all('.rcol').pop().scrollIntoView({ block: 'end' });
+        const bar = lab.querySelector('.rbar').getBoundingClientRect(), top = document.querySelector('.top').getBoundingClientRect().bottom;
+        if (bar.top < top - 1 || bar.bottom > innerHeight) say.push('the values are off the screen at the last code');
+        return { n: L.values.length, say };
+      }, id);
+      taps += r.n;
+      r.say.forEach(x => errors.push('road ' + id + ' in #' + s + ' at ' + w + 'x' + h + ': ' + x));
+    }
+    await ctx.close();
+    return { labs: stops.length, taps };
+  };
+
   const mock = async () => {
     const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
     const page = await ctx.newPage(); listen(page, 'mock');
@@ -230,14 +276,15 @@ const tooWide = () => {
     return { at3, back, cont, all };
   };
 
-  const LABS = [[820, 1180], [1180, 820], [600, 1060]];
-  const [a, laps, m, mv, ...lw] = await Promise.all([answerAll(), loopLabs(), mock(), moving(), ...LABS.flatMap(([w, h]) => [labWalk(w, h, 0), labWalk(w, h, 1)]), ...SIZES.flatMap(s => [walk(s, 0), walk(s, 1)])]);
+  const LABS = [[820, 1180], [1180, 820], [600, 1060]], ROADS = [[820, 1180], [1180, 820], [400, 860]];
+  const [a, laps, m, mv, rd, ...lw] = await Promise.all([answerAll(), loopLabs(), mock(), moving(), Promise.all(ROADS.map(([w, h]) => roads(w, h))), ...LABS.flatMap(([w, h]) => [labWalk(w, h, 0), labWalk(w, h, 1)]), ...SIZES.flatMap(s => [walk(s, 0), walk(s, 1)])]);
   const walked = lw.slice(0, LABS.length * 2);
   await browser.close();
   console.log('screens checked at each of', SIZES.length, 'sizes:', steps);
   console.log('answered by clicking:', a.answered, '| wrong feedback on correct clicks:', a.bad.length ? a.bad : 'none');
   console.log('ideas ticked on the home page:', a.ticks, 'of', D.ideas.length - 1, '| labs that reach the end:', a.endNotes, '| wrong answer logged:', a.tagged, '| loop labs walked:', laps);
   console.log('labs walked in the lessons:', walked[0].labs + walked[1].labs, 'at', LABS.length, 'sizes,', walked.reduce((x, y) => x + y.taps, 0), 'taps | hints opened:', a.hints);
+  console.log('road labs:', rd[0].labs, 'at', ROADS.length, 'sizes,', rd.reduce((x, y) => x + y.taps, 0), 'taps');
   console.log('mock score before self-marking:', m.before, '| after, with', m.missed, 'marks left out:', m.after);
   console.log('moving:', JSON.stringify(mv));
   console.log('too wide:', wide.length ? wide.slice(0, 20) : 'none');

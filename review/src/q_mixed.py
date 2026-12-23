@@ -290,6 +290,15 @@ write('m32', 'f8', 3, 'اكتب برنامج فيه دالتين: `average` تر
       marks=[1, 2, 2, 1, 1],
       explain='الدالتين ما تطبع ولا تقرا: كل وحدة ترجّع رقم، و main تطبعه. واحفظ المتوسط في avg مرة وحدة، بدل ما تحسبه من جديد كل لفة.')
 
+trace('m42', 'pre', 2, 'وش يطبع؟',
+      [('10.50', '`b / c` = 0.5، ثم × 7 = 3.5، ثم + 7 = 10.5. وبخانتين بعد الفاصلة: 10.50.', None),
+       ('7.00', 'c نوعها float، فـ`2 / 4.0` = 0.5 مو 0.', 'int_div'),
+       ('15.75', 'هذا لو جمعت `a + b` أول. القسمة والضرب قبل الجمع.', 'prec'),
+       ('10.5', '`fixed << setprecision(2)` يعني خانتين بالضبط، حتى لو الأخيرة صفر.', 'fmt')],
+      0, {'t': 'out'}, body=True,
+      code='int a = 7, b = 2;\nfloat c = 4;\ncout << fixed << setprecision(2) << a + b / c * a;',
+      src='مبني على فاينل 422 س7 و س8')
+
 # 23 short questions (1 mark each) + m32 (7) + m33 (10) = 40 marks, like the 2018 and 2019 finals
-# m34 to m37 are in q_loops.py, m38 and m39 in q_arrays.py; q_oop.py adds the classes' share
-bank('mock', ['m37', 'm36', 'm34', 'm35', 'm38', 'm39', 'm26', 'm2', 'm3', 'm6', 'm7', 'm27', 'm9', 'm11', 'm12', 'm28', 'm14', 'm29', 'm20', 'm32'])
+# m40 and m41 are in q_cond.py, m34, m35 and m37 in q_loops.py, m38 and m39 in q_arrays.py; q_oop.py adds the classes' share
+bank('mock', ['m42', 'm41', 'm40', 'm37', 'm34', 'm35', 'm38', 'm39', 'm26', 'm3', 'm6', 'm7', 'm27', 'm9', 'm11', 'm12', 'm28', 'm14', 'm29', 'm32'])

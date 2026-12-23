@@ -422,4 +422,97 @@ void bank::credit() {
         {7: 'الأربع prototypes', 9: '`input` تقرا البيانات، و `display` تطبع الكشف', 12: 'اطبع الخيارين، واقرا الاختيار',
          14: 'اقرا المبلغ، وزِده على `balance`', 16: 'اقرا المبلغ، وانقصه إذا الرصيد يكفي', 21: 'كم عملية؟',
          28: 'main: سوّ object، ونادِ `input` ثم `display` ثم `credit`'}),
+
+# ── selection ──
+'c3_x': ("""...
+int main() {
+    int m1, m2, m3;
+    ...
+    if (...)
+        cout << "Invalid mark";
+    else {
+        float avg = ...;
+        cout << "Average: " << avg << endl;
+        if (avg >= 90)
+            cout << "Grade: A";
+        ...
+        else
+            cout << "Grade: F";
+    }
+    return 0;
+}""",
+        {1: 'أول سطرين الثابتة', 4: 'اطلب الدرجات واقراها', 5: 'أي درجة برا 0 لين 100: ست شروط بينهم `||`',
+         8: 'المجموع على 3، وانتبه للكسر', 12: 'B ثم C ثم D بـ`else if`'}),
+'c5_x': ("""...
+int main() {
+    float balance, amount;
+    int choice;
+    ...
+    switch (choice) {
+        case 1:
+            ...
+            break;
+        case 2:
+            ...
+            if (amount > balance)
+                ...
+            else
+                ...
+            break;
+        default:
+            ...
+    }
+    cout << "Balance: " << balance << " SR";
+    return 0;
+}""",
+        {1: 'أول سطرين الثابتة', 5: 'اقرا الرصيد، واطبع القائمة، واقرا الاختيار', 8: 'اقرا المبلغ وزِده على `balance`',
+         11: 'اقرا المبلغ', 13: 'ما يكفي: رسالة بس', 15: 'يكفي: انقصه', 18: 'أي اختيار ثاني'}),
+'cb6': ("""...
+int main() {
+    int month, year, days = 0;
+    ...
+    switch (month) {
+        case 4: case 6: case 9: case 11:
+            days = 30;
+            break;
+        case 2:
+            if (...)
+                days = 29;
+            else
+                days = 28;
+            break;
+        ...
+    }
+    if (...)
+        cout << "Invalid month";
+    else
+        cout << "Number of days: " << days;
+    return 0;
+}""",
+        {1: 'أول سطرين الثابتة', 4: 'اقرا الشهر والسنة', 10: 'تنقسم على 4 وما تنقسم على 100، أو تنقسم على 400',
+         15: 'باقي الأشهر: 31', 17: '`days` بدأت من 0. متى تبقى 0؟'}),
+'cb7': ("""...
+int main() {
+    int y1, m1, d1, y2, m2, d2;
+    ...
+    if (...)
+        cout << "Dates are equal";
+    else {
+        cout << "Dates are not equal" << endl;
+        if (...)
+            cout << "The first date is earlier";
+        else
+            cout << "The second date is earlier";
+    }
+    return 0;
+}""",
+        {1: 'أول سطرين الثابتة', 4: 'اقرا التاريخين', 5: 'السنة والشهر واليوم، كلهم متساوين',
+         9: 'ثلاث حالات بينها `||`: السنة أصغر، أو تساوت والشهر أصغر، أو تساووا واليوم أصغر'}),
+# ── arrays: the one from homework 2 ──
+'a2_h15': ("""for (...) {
+    ...
+    ...
+}
+...""",
+        {1: 'من أول خانة لين آخر خانة', 2: 'اطبع الخانة', 3: 'زِدها على `sum`', 5: 'المتوسط'}),
 }

@@ -3,6 +3,17 @@
 from qlib import mcq, trace, table, write, fill, bank
 
 # ───────────────────────────── a1: وش المصفوفة ─────────────────────────────
+_L = ['marks[4] = 11;\ncout << marks[5];', 'marks[5] = 11;\ncout << marks[6];', 'marks[5] = 11;\ncout << marks[5];', 'marks[4] = 11;\ncout << marks[6];']
+mcq('a1_h14', 'a1', 1, 'تبي الخانة **الخامسة** تصير 11، وتطبع **آخر** خانة. وش تكتب؟',
+    [(_L[0], 'العد من 0: الخامسة رقمها 4، والأخيرة 5.', None),
+     (_L[1], 'الخامسة رقمها 4. و `marks[6]` برا المصفوفة.', 'ar_idx0'),
+     (_L[2], '`marks[5]` هي السادسة. كذا غيّرت الأخيرة، والخامسة ما تغيّرت.', 'ar_idx0'),
+     (_L[3], 'أول سطر صح، بس `marks[6]` برا المصفوفة. آخر خانة رقمها 5.', 'ar_size')],
+    0, {'t': 'value', 'opts': _L, 'target': '18 11',
+        'harness': 'int all[8] = {12, 7, 20, 15, 9, 18, -1, -1};\nint *marks = all;\n@@\ncout << " " << marks[4];'},
+    code='int marks[6] = {12, 7, 20, 15, 9, 18};', body=True,
+    en='Which statements change the fifth element to 11 and print the last element?', src='مبني على الواجب 2 س14')
+
 mcq('a1_q1', 'a1', 1, 'عندنا `int list[25];`. أي جملة **صحيحة**؟',
     [('فيها 26 خانة، من `list[0]` لين `list[25]`', 'الرقم 25 هو العدد نفسه، مو رقم آخر خانة.', 'ar_size'),
        ('فيها 25 خانة، من `list[0]` لين `list[24]`', 'الرقم في التعريف عدد الخانات. والعد من 0، فالأخيرة 24.', None),
@@ -37,6 +48,21 @@ trace('a2_q1', 'a2', 1, 'المستخدم كتب: `11 15 9 0 31`. وش يطبع�
       2, {'t': 'out', 'stdin': '11 15 9 0 31'}, body=True,
       code='int number[10], i;\nfor (i = 0; i < 5; i++)\n    cin >> number[i];\nfor (i = 4; i >= 0; i--)\n    cout << number[i] << endl;',
       src='فاينل 2018 س2 (3 درجات)')
+
+PRICES_X = """for (int i = 0; i < 5; i++) {
+    cout << prices[i] << " ";
+    sum = sum + prices[i];
+}
+cout << endl << "Average = " << sum / 5;"""
+write('a2_h15', 'a2', 2, 'المصفوفة و `sum` جاهزين. اكتب لوب يطبع كل خانة ويجمعها، وبعده أمر واحد يطبع المتوسط.',
+      'Write a for loop that prints each element of the array and adds it to sum. After the loop, write one statement that prints the average. (4 marks)',
+      '10.5 20 7.5 12 30 \nAverage = 16',
+      PRICES_X,
+      ['اللوب من 0 لين 4: `i < 5`', 'يطبع `prices[i]`، وبعدها مسافة', 'يجمع: `sum = sum + prices[i]`', 'المتوسط **بعد** اللوب، مو داخله: `sum / 5`'],
+      ['loop_bound', 'lp_index', 'lp_body', 'lp_acc'],
+      {'t': 'run_with', 'template': 'int main() {\n    float prices[5] = {10.5, 20, 7.5, 12, 30};\n    float sum = 0;\n@@\n}', 'out': '10.5 20 7.5 12 30\nAverage = 16'},
+      code='float prices[5] = {10.5, 20, 7.5, 12, 30};\nfloat sum = 0;\n// Your code here', marks=[1, 1, 1, 1], src='مبني على الواجب 2 س15',
+      explain='أمرين داخل اللوب، فلازم `{ }`. و `sum` نوعها `float`، فالقسمة على 5 ما تضيّع الكسر.')
 
 table('a2_q2', 'a2', 2, 'تتبّع الأسطر، وحط القيمة في آخر الكود:',
       'int x[4] = {16, 12, 6, 8};\nint sum = x[0] + x[1];\nsum += x[2];\nx[3] = x[3] + 1;\nx[2] = x[0] - x[1];\nx[1] = x[2];',
@@ -330,7 +356,7 @@ mcq('ab2', 'a2', 3, 'نفس السؤال، بس i تبدأ من 4. وش تطبع
     src='فاينل 422 س12 (نموذج 7)', en='The above statements will:')
 
 trace('ab3', 'a2', 3, 'وش يطبع؟ انتبه: `if` الأخيرة لحالها، مو تبع الـelse.',
-      [('9#7#4#15#10#25#', 'بعد التعديل باقي `if` ثانية: اللي يقبل القسمة على 5 ينضرب في 2.', 'calc'),
+      [('9#7#4#15#10#25#', 'بعد التعديل باقي `if` ثانية: اللي يقبل القسمة على 5 ينضرب في 2.', 'cond_elseif'),
        ('9#7#4#30#20#50#', 'كل رقم يتعدل ثم ينفحص على 5 بقيمته الجديدة: 12 صارت 15 ثم 30، و 15 صارت 10 ثم 20، و 22 صارت 25 ثم 50.', None),
        ('9#7#4#15#20#25#', 'لو فحصت 5 على القيمة القديمة طلعت كذا. الفحص على الجديدة.', 'lp_order'),
        ('9#7#9#30#20#50#', '9 تقبل القسمة على 3، فتصير 4.', 'mod')],

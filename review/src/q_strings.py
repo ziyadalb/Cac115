@@ -11,14 +11,6 @@ trace('pre_q1', 'pre', 1, 'وش يطبع هاللوب؟',
       0, {'t': 'out'}, body=True,
       code='for (int i = 1; i <= 10; i = i * 3)\n    cout << i << " ";')
 
-trace('pre_q2', 'pre', 2, 'وش قيمة v اللي تنطبع؟',
-      [('10', 'ما فيه break بعد case 3، فيكمل للي تحته.', 'fallthrough'),
-       ('15', 'يدخل من case 3: v تصير 10، ثم يكمل لـcase 4: 15، وbreak توقفه قبل default.', None),
-       ('0', 'break اللي في case 4 توقفه قبل default.', 'fallthrough'),
-       ('16', 'يبدأ من case 3 مو case 2، فـv++ ما تنفذ.', 'fallthrough')],
-      1, {'t': 'out'}, body=True,
-      code='int v = 1;\nswitch (3) {\n  case 2: v++;\n  case 3: v = v * 10;\n  case 4: v = v + 5;\n          break;\n  default: v = 0;\n}\ncout << v;')
-
 mcq('pre_q3', 'pre', 1, 'وش يطبع هالسطر؟',
     [('C', 'الحرف داخل عملية حسابية يصير رقم، و cout يطبع الرقم.', 'char_num'),
      ('67', '`\'B\'` رقمه 66، وزايد 1 يصير 67، و cout يطبع رقم لأن النتيجة int.', None),
@@ -26,21 +18,84 @@ mcq('pre_q3', 'pre', 1, 'وش يطبع هالسطر؟',
      ('B1', '+ هنا جمع أرقام مو لزق نصوص.', 'char_num')],
     1, {'t': 'out'}, body=True, code="cout << 'B' + 1;")
 
-trace('pre_q4', 'pre', 2, 'وش يطبع؟',
-      [('5 3 5', 'b = a++ تاخذ 3 وبعدها a تصير 4. c = ++a تزيد a لـ5 أول وبعدها تاخذها.', None),
-       ('5 4 5', 'a++ تعطي القيمة القديمة (3) لـb، والزيادة بعدها.', 'pre_post'),
-       ('5 3 4', '++a تزيد أول، فـc تاخذ القيمة الجديدة 5.', 'pre_post'),
-       ('4 3 4', 'a++ تزيد a بعد ما تعطي b، حتى لو كانت داخل =.', 'pre_post')],
-      0, {'t': 'out'}, body=True,
-      code='int a = 3;\nint b = a++;\nint c = ++a;\ncout << a << " " << b << " " << c;')
+# homework 2 with other numbers, in the order of the steps (its questions 5 and 7 to 15 are in the lessons they belong to)
+trace('pre_h1', 'pre', 1, 'وش يطبع هالبرنامج؟',
+      [('One Three', 'السطر اللي أوله `//` تعليق، فما ينفذ. و `return 0;` تنهي البرنامج وما تطبع شي.', None),
+       ('One Two Three', '`//` قدام السطر تخليه تعليق، فما ينفذ.', 'comment'),
+       ('One Three 0', '`return 0;` تنهي البرنامج بس. اللي يطبع هو `cout`.', 'comment'),
+       ('One', 'التعليق سطره بس. واللي تحته ينفذ عادي.', 'comment')],
+      0, {'t': 'out'},
+      code='#include <iostream>\nusing namespace std;\nint main() {\n    cout << "One ";\n    // cout << "Two ";\n    cout << "Three";\n    return 0;\n}',
+      src='مبني على الواجب 2 س1')
 
-trace('pre_q5', 'pre', 1, 'وش يطبع؟',
-      [('3 2 3.4', '17 / 5 بين int: 3. الباقي 17 % 5 = 2. و 17.0 / 5 فيها فاصلة: 3.4.', None),
-       ('3.4 2 3.4', '17 و 5 الاثنين int، فالقسمة تشيل الكسر.', 'int_div'),
-       ('3 3 3.4', '% تعطي الباقي: 17 = 5 × 3 + 2.', 'mod'),
-       ('3 2 3', '17.0 فيها فاصلة، فيطلع الكسر.', 'int_div')],
+_NAME = ['bool ready = false;', 'int 1st_num = 3;', 'const int LIMIT = 5; LIMIT = 6;', 'char word = "Hi";']
+mcq('pre_h2', 'pre', 1, 'أي سطر **صحيح**؟',
+    [(_NAME[0], 'الاسم سليم، و `bool` تاخذ `true` أو `false`.', None),
+     (_NAME[1], 'الاسم ما يبدأ برقم. `first_num` تنفع.', 'name_type'),
+     (_NAME[2], '`const` ثابتة، فما تاخذ قيمة ثانية.', 'name_type'),
+     (_NAME[3], '`char` حرف واحد مثل `\'H\'`. والنص له `string`.', 'name_type')],
+    0, {'t': 'compile', 'harness': 'int main() {\n    @@\n}', 'opts': _NAME},
+    en='Which statement is valid?', src='مبني على الواجب 2 س2')
+
+trace('pre_h3', 'pre', 2, 'وش يطبع؟',
+      [('5 3 5.75 5', '`23 / 4` = 5 والباقي 3. و `(double)a` قبل القسمة تطلّع الكسر: 5.75. أما `(double)(a / b)` فالقسمة صارت أول، والكسر راح.', None),
+       ('5.75 3 5.75 5', '`a / b` بين int و int تشيل الكسر.', 'int_div'),
+       ('5 3 5.75 5.75', 'الأقواس تخلي `a / b` أول: 5. والتحويل بعدها ما يرجّع الكسر.', 'int_div'),
+       ('5 5 5.75 5', '`%` تعطي الباقي: 23 = 4 × 5 + 3.', 'mod')],
       0, {'t': 'out'}, body=True,
-      code='cout << 17 / 5 << " " << 17 % 5 << " " << 17.0 / 5;')
+      code='int a = 23, b = 4;\ncout << a / b << " " << a % b << " ";\ncout << (double)a / b << " ";\ncout << (double)(a / b);',
+      src='مبني على الواجب 2 س3')
+
+trace('pre_h4', 'pre', 2, 'وش يطبع؟',
+      [('8 6 1', 'a تاخذ 8، وبعدها x تصير 7. و y تصير 6، وبعدها b تاخذها. و x: 7 × 3 = 21، والباقي من 21 على 4 هو 1.', None),
+       ('7 6 1', '`x--` تعطي القيمة القديمة (8) لـa، والنقص بعدها.', 'pre_post'),
+       ('8 5 1', '`++y` تزيد أول، فـb تاخذ 6.', 'pre_post'),
+       ('8 6 5', '`%=` تحفظ الباقي، مو ناتج القسمة.', 'mod')],
+      0, {'t': 'out'}, body=True,
+      code='int x = 8, y = 5;\nint a = x--;\nint b = ++y;\nx *= 3;\nx %= 4;\ncout << a << " " << b << " " << x;',
+      src='مبني على الواجب 2 س4')
+
+trace('pre_h6', 'pre', 2, 'المستخدم كتب: `Sara 10 4`. وش يطبع؟',
+      [('Sara\n2.50', '`"\\n"` نزّلت سطر. و `(double)x / y` = 2.5، وتنطبع بخانتين بعد الفاصلة: 2.50.', None),
+       ('Sara 2.50', '`"\\n"` تنزل سطر جديد.', 'fmt'),
+       ('Sara\n2.5', '`fixed << setprecision(2)` يعني خانتين بالضبط، حتى لو الأخيرة صفر.', 'fmt'),
+       ('Sara\n2.00', '`(double)x` تطلّع الكسر: 2.5 مو 2.', 'int_div')],
+      0, {'t': 'out', 'stdin': 'Sara 10 4'}, body=True,
+      code='string name;\nint x, y;\ncin >> name >> x >> y;\ncout << name << "\\n";\ncout << fixed << setprecision(2) << (double)x / y;',
+      src='مبني على الواجب 2 س6')
+
+# the 422 final on the same lessons
+mcq('pre_e7', 'pre', 2, 'وش قيمة `x + y / z * x`؟',
+    [('6', 'z نوعها float، فـ`y / z` = 1.5 مو 1.', 'int_div'),
+     ('7.5', 'القسمة أول: 6 / 4.0 = 1.5. ثم × 3 = 4.5. ثم + 3 = 7.5.', None),
+     ('6.75', 'هذا لو جمعت `x + y` أول. القسمة والضرب قبل الجمع.', 'prec'),
+     ('13.5', 'هذا لو جمعت قبل ما تضرب في x. الضرب قبل الجمع.', 'prec')],
+    1, {'t': 'out', 'run_body': 'int x = 3, y = 6;\nfloat z = 4;\ncout << x + y / z * x;'},
+    code='int x = 3, y = 6;\nfloat z = 4;', en='The expression x + y / z * x evaluates to:', src='فاينل 422 س7')
+
+mcq('pre_e7b', 'pre', 2, 'وش قيمة `c + a / b - a`؟',
+    [('1', 'هذا لو جمعت `c + a` أول. القسمة قبل الجمع.', 'prec'),
+     ('1.5', 'القسمة قبل الجمع. وكلهم int، فما يطلع كسر.', 'prec'),
+     ('3', '`1 / 2` بين int و int = 0. ثم 4 + 0 - 1 = 3.', None),
+     ('3.5', '`a / b` تطلع 0 مو 0.5، لأن الاثنين int.', 'int_div')],
+    2, {'t': 'out', 'run_body': 'int a = 1, c = 4;\nint b = 2;\ncout << c + a / b - a;'},
+    code='int a = 1, c = 4;\nint b = 2;', en='The expression c + a / b - a evaluates to:', src='فاينل 422 (نموذج 7)')
+
+mcq('pre_e8', 'pre', 1, 'وش يطبع السطر الثاني؟',
+    [('2.500', 'هذي ثلاث خانات بس.', 'fmt'),
+     ('2.5000', 'أربع خانات بعد الفاصلة، والباقي أصفار.', None),
+     ('2.50000', 'هذي خمس خانات. العدد لـ**بعد** الفاصلة بس.', 'fmt'),
+     ('2.500000', 'هذي ست خانات.', 'fmt')],
+    1, {'t': 'out'}, body=True,
+    code='double number = 2.5;\ncout << fixed << setprecision(4) << number;', en='The statement will print:', src='فاينل 422 س8')
+
+mcq('pre_e9', 'pre', 1, 'وش يطبع هالسطر؟',
+    [('Excellent "Work!"', '`\\\\` تطبع `\\`، مو علامة تنصيص.', 'fmt'),
+     ('"Excellent"\\Work!\\', 'علامات التنصيص حدود النص، فما تنطبع.', 'fmt'),
+     ('"Excellent" "Work!"', 'علامات التنصيص ما تنطبع. و `\\\\` تطبع `\\`.', 'fmt'),
+     ('Excellent\\Work!\\', 'كل `\\\\` تطبع `\\` وحدة. وما فيه مسافة بينهم، لأن ما أحد طبعها.', None)],
+    3, {'t': 'out'}, body=True,
+    code='cout << "Excellent" << "\\\\Work!\\\\";', en='The statement will print:', src='فاينل 422 (نموذج 7)')
 
 # ───────────────────────────── s1 ─────────────────────────────
 mcq('s1_q1', 's1', 1, 'وش يطبع هالكود؟',
@@ -322,4 +377,4 @@ write('sb13', 's7', 3, 'اكتب برنامج يقرا اسم ملزوق، وي�
       marks=[1, 2, 1, 1], src='مبني على مثال TimJohn في الشرائح',
       explain='1. دوّر على ثاني حرف كبير، وابدأ من 1 عشان تتجاوز الأول.\n2. لما توقف، `i` هي مكان أول حرف في الاسم الأخير، وهي نفسها عدد حروف الأول.\n3. احسب طول الأخير قبل `insert`، لأن المسافة تزيد الطول واحد.')
 
-bank('sbank', ['sb1', 'sb2', 'm5', 's4_q1', 'm4', 'sb5', 'sb6', 'sb7', 'sb8', 'sb12', 'sb3', 'sb14', 'sb13'])
+bank('sbank', ['sb1', 'sb2', 'm2', 'm5', 's4_q1', 'm4', 'sb5', 'sb6', 'sb7', 'sb8', 'sb12', 'sb3', 'sb14', 'sb13'])
