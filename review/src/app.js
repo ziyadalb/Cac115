@@ -16,8 +16,8 @@ const CHAPS = [['cond', 'الشروط', 'Selection', 'cbank'], ['lp', 'التك�
 const CH = {pre: 'قبل تبدأ', ...Object.fromEntries(CHAPS.map(c => [c[0], c[1]]))};
 const BANKS = CHAPS.map(c => c[3]);
 const IDEA = Object.fromEntries(D.ideas.map(i => [i.id, i]));
-const SEQ = ['pre', ...CHAPS.flatMap(([ch, , , bank]) => [...D.ideas.filter(i => i.ch === ch).map(i => i.id), bank]), 'mixed', 'mock', 'traps'];
-const PAGE = {...Object.fromEntries(CHAPS.map(c => [c[3], 'تدريب ' + c[1]])), mixed: 'أسئلة مدموجة', mock: 'الاختبار التجريبي', traps: 'ورقة الفخاخ', ref: 'المرجع', words: 'القاموس', mistakes: 'أغلاطي', practice: 'أعد اللي غلطت فيه', home: 'الرئيسية'};
+const SEQ = ['pre', ...CHAPS.flatMap(([ch, , , bank]) => [...D.ideas.filter(i => i.ch === ch).map(i => i.id), bank]), 'sum', 'mixed', 'mock', 'traps'];
+const PAGE = {...Object.fromEntries(CHAPS.map(c => [c[3], 'تدريب ' + c[1]])), sum: 'الملخص', mixed: 'أسئلة مدموجة', mock: 'الاختبار التجريبي', traps: 'ورقة الفخاخ', ref: 'المرجع', words: 'القاموس', mistakes: 'أغلاطي', practice: 'أعد اللي غلطت فيه', home: 'الرئيسية'};
 const ALLQ = [...new Set([...D.ideas.flatMap(i => [...(i.inq || []), ...i.quick]), ...BANKS.flatMap(b => D.banks[b]), ...D.banks.mixed])];
 
 /* ---------- state ---------- */
@@ -101,6 +101,15 @@ function qBody(q) {
   if (q.uml) h += blockHTML(['uml', ...q.uml]);
   if (q.code) h += codeBlock(q.code);
   if (q.sample && (q.kind === 'write' || q.kind === 'fill')) h += `<div class="sample">${esc(q.sample)}</div>`;
+  return h;
+}
+// the solution, how to think about it, and other right ways to write it
+function answerHTML(q) {
+  let h = `<h3 style="margin-top:12px">الحل</h3>${codeBlock(q.model)}`;
+  if (q.explain) h += `<div class="box expl md"><span class="lb">كيف تفكر فيه:</span>${md(q.explain)}</div>`;
+  const vars = q.variants || [];
+  if (vars.length) h += `<div class="md small">وهذي بعد صحيحة:</div>${vars.map(v => codeBlock(v)).join('')}`;
+  if (q.note) h += `<div class="box note md">${md(q.note)}</div>`;
   return h;
 }
 function card(qid, num, host, mode = 'learn', pre = null) {
@@ -190,12 +199,7 @@ function card(qid, num, host, mode = 'learn', pre = null) {
   function reveal() {
     const b = $('[data-a="reveal"]', el); if (b) b.parentElement.remove();
     $('.hints', el).innerHTML = '';
-    let h = `<h3 style="margin-top:12px">الحل</h3>${codeBlock(q.model)}`;
-    if (q.explain) h += `<div class="box expl md"><span class="lb">كيف تفكر فيه:</span>${md(q.explain)}</div>`;
-    const vars = q.variants || [];
-    if (vars.length) h += `<div class="md small">وهذي بعد صحيحة:</div>${vars.map(v => codeBlock(v)).join('')}`;
-    if (q.note) h += `<div class="box note md">${md(q.note)}</div>`;
-    h += `<div class="md" style="font-weight:600;margin-top:10px">${q.marks ? 'صحّح لنفسك: علّم على اللي سويته صح' : 'افحص حلك:'}</div><ul class="ckl">${(q.checklist || []).map((c, i) => `<li><button data-ck="${i}" aria-pressed="false"><i></i><span class="md">${md(c)}</span>${q.marks ? `<b class="pt">${q.marks[i]}</b>` : ''}</button></li>`).join('')}</ul>`;
+    let h = answerHTML(q) + `<div class="md" style="font-weight:600;margin-top:10px">${q.marks ? 'صحّح لنفسك: علّم على اللي سويته صح' : 'افحص حلك:'}</div><ul class="ckl">${(q.checklist || []).map((c, i) => `<li><button data-ck="${i}" aria-pressed="false"><i></i><span class="md">${md(c)}</span>${q.marks ? `<b class="pt">${q.marks[i]}</b>` : ''}</button></li>`).join('')}</ul>`;
     if (q.marks) h += `<div class="act self"><span class="got">درجتك <b>0</b> من ${full(qid)}</span><button class="btn pri" data-a="grade">سجّل الدرجة</button></div><div class="small mute">توزيع الدرجات تقديري، مو من الجامعة.</div><div class="mt"></div>`;
     else h += `<div class="act self"><button class="btn" data-a="right" style="border-color:var(--ok)">${IC.ok} جبتها صح</button><button class="btn" data-a="wrong" style="border-color:var(--bad)">${IC.no} غلطت</button></div><div class="mt"></div>`;
     $('.sol', el).innerHTML = h;
@@ -611,7 +615,7 @@ function topbar() {
   $('#mcount').textContent = m ? `أغلاطي (${m})` : 'أغلاطي';
 }
 const hash = () => (location.hash || '#home').slice(1) || 'home';
-const route = () => { const h = hash(), b = h.split('-')[0]; return IDEA[b] ? b : h; };
+const route = () => { const h = hash(), b = h.split('-')[0]; return IDEA[b] || b === 'sum' ? b : h; };
 const stepNo = h => +(h.split('-')[1] || 1);
 function blockHTML(b) {
   const [kind] = b;
@@ -636,17 +640,30 @@ function blockHTML(b) {
   // short code in a cell stays on one line: "grade >=" and "60" on two lines is hard to read
   const cell = c => md(c).replace(/<code dir="ltr">((?:&#?\w+;|[^<&]){1,26})<\/code>/g, '<code dir="ltr" class="nw">$1</code>');
   if (kind === 'table') return `<div class="scroll"><table class="t"><thead><tr>${b[1].map(h => `<th>${md(h)}</th>`).join('')}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(c => `<td class="md">${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  if (kind === 'side') return `<div class="sidew"><div class="side">${b.slice(1).map(x => `<div>${blockHTML(x)}</div>`).join('')}</div></div>`;
+  if (kind === 'side') return `<div class="sidew"><div class="side ${b.slice(1).every(x => x[0] === 'code') ? 'eq' : ''}">${b.slice(1).map(x => `<div>${blockHTML(x)}</div>`).join('')}</div></div>`;
   if (kind === 'q') return `<div class="inq" data-q="${b[1]}"></div>`;
   if (kind === 'lab') return `<div class="slot" data-k="${b[1]}" data-a="${esc(JSON.stringify(b[2]))}"></div>`;
+  // the kinds below are used by the summary (see src/summary.py)
+  if (kind === 'h') return `<h3 class="md">${md(b[1])}</h3>`;
+  const code = c => cell('`' + c + '`').replace(/<code dir="ltr">(?=(?:&#?\w+;|[^<&]){1,40}<)/, '<code dir="ltr" class="nw2">'), text = t => AR.test(t) ? cell(t) : `<span dir="ltr">${esc(t)}</span>`;
+  const tbl = (head, rows) => `<div class="scroll"><table class="t">${head ? `<thead><tr>${head.map(h => `<th>${md(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${r.map(c => `<td class="md">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  if (kind === 'want') return tbl(b[1], b[2].map(([t, ...cs]) => [text(t), ...cs.map(code)]));
+  if (kind === 'vals') {
+    const {head, cap, each, rows} = b[1], list = v => Array.isArray(v) ? v : [v];
+    const val = (v, k, i) => `<b class="vl ${v === '؟' ? 'no' : rows[i][2] == null && (i ? list(rows[i - 1][1])[k] : '؟') !== v ? 'new' : ''}" dir="ltr">${esc(v)}</b>`;
+    return (cap ? `<div class="cap">${each ? 'قبل كل سطر: ' : ''}<code dir="ltr">${esc(cap)}</code></div>` : '') + tbl(head, rows.map(([c, v, why, typed], i) => [AR.test(c) ? text(c) : code(c), ...(typed ? [`<b class="vl ty2" dir="ltr">${esc(typed)}</b>`] : []), ...list(v).map((x, k) => x === '' ? 'ولا شي' : val(x, k, i)), ...(why != null ? [cell(why)] : [])]));
+  }
+  if (kind === 'calc') return annoHTML(['anno', b[1].map(([e], i) => (i ? '= ' : '  ') + e).join('\n'), Object.fromEntries(b[1].map((x, i) => [i + 1, x[1]]).filter(x => x[1]))]);
+  if (kind === 'words') return `<details class="wd"><summary>كلمات الدرس بالإنجليزي (${b[1].length})${IC.next}</summary>${tbl(null, b[1].map(([w, m]) => [`<code dir="ltr" class="nw">${esc(w)}</code>`, md(m)]))}</details>`;
+  if (kind === 'traps') return `<div class="tl">${b[1].map(([t, ex]) => `<div class="it"><div><div class="md">${md(t)}</div><div class="ex md">${md(ex)}</div></div></div>`).join('')}</div>`;
   return '';
 }
 const LABS = {str: strLab, rooms: roomsLab, laps: lapsLab, road: roadLab, solve: solveLab, numline: (_, h) => numLab(h), chars: (a, h) => charLab(h, a)};
+const pnav = (p, n) => `<nav class="pn">${p ? `<a href="#${p[0]}"><span>السابق</span>${p[1]}</a>` : '<span></span>'}${n ? `<a class="nx" href="#${n[0]}"><span>التالي</span>${n[1]}</a>` : ''}</nav>`;
 function pn(r) {
   const i = SEQ.indexOf(r); if (i < 0) return '';
-  const name = x => IDEA[x] ? md(IDEA[x].title) : esc(PAGE[x]);
-  const p = SEQ[i - 1], n = SEQ[i + 1];
-  return `<nav class="pn">${p ? `<a href="#${p}"><span>السابق</span>${name(p)}</a>` : '<span></span>'}${n ? `<a class="nx" href="#${n}"><span>التالي</span>${name(n)}</a>` : ''}</nav>`;
+  const at = x => x && [x, IDEA[x] ? md(IDEA[x].title) : esc(PAGE[x])];
+  return pnav(at(SEQ[i - 1]), at(SEQ[i + 1]));
 }
 /* An idea is a list of steps. All of them are in the page; one shows at a time,
    unless the student turned on "all steps in one page". */
@@ -718,7 +735,7 @@ function viewHome() {
     <a class="cont" href="#${next || 'pre'}"><span><small>${next ? 'كمّل من حيث وقفت' : 'ابدأ من هنا'}</small><b class="md">${name}</b></span>${IC.next}</a>
     <div class="pbar"><div class="pb"><i style="width:${solved / ALLQ.length * 100}%"></i></div><span>${solved ? `حليت ${solved} من ${ALLQ.length} سؤال` : `${ALLQ.length} سؤال بانتظارك`}</span></div></div>
     <div class="hword" id="hw"></div></div></div>
-  <div class="hwrap"><a class="prea ch-pre" href="#pre"><b>قبل تبدأ</b><span>${esc(IDEA.pre.title)} · ${minutes(IDEA.pre.min)}</span>${done('pre') ? IC.ok : IC.next}</a>
+  <div class="hwrap"><div class="two"><a class="prea ch-pre" href="#pre"><b>قبل تبدأ</b><span>${esc(IDEA.pre.title)} · ${minutes(IDEA.pre.min)}</span>${done('pre') ? IC.ok : IC.next}</a><a class="prea" href="#sum"><b>الملخص</b><span>كل الدروس، و${NCODES} كود كتابة بحلولها</span>${IC.next}</a></div>
   <div class="chaps">${CHAPS.map(c => chap(...c)).join('')}</div>
   <h2>بعد ما تخلص الدروس</h2>
   <div class="tiles"><a class="tile big" href="#mock"><b>الاختبار التجريبي</b><span>${D.banks.mock.length} سؤال في ${MOCK_MIN} دقيقة، مثل الفاينل</span></a><a class="tile" href="#mixed"><b>أسئلة مدموجة</b><span>تجمع الدروس · ${left(D.banks.mixed)}</span></a><a class="tile" href="#traps"><b>ورقة الفخاخ</b><span>لليلة الاختبار</span></a><a class="tile" href="#mistakes"><b>أغلاطي${m ? ` (${m})` : ''}</b><span>وين غلطت، ووين ترجع</span></a><a class="tile" href="#ref"><b>المرجع</b><span>كل الدوال والقوالب</span></a><a class="tile" href="#words"><b>القاموس</b><span>${D.glossary.filter(x => x[1]).length} كلمة بمعناها</span></a></div>
@@ -729,6 +746,75 @@ function viewHome() {
   hw.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { k = +b.dataset.i; word(); } });
   word();
   syncLabel();
+}
+/* ---------- summary: one page for each lesson, then every writing question with its solution ---------- */
+const SUM = D.sum.lessons, NCODES = D.sum.codes.reduce((n, g) => n + g[1].length, 0);
+const SUMSEQ = [['sum', 'الملخص'], ...SUM.map(s => ['sum-' + s.id, s.title]), ['sum-codes', 'أكواد الكتابة وحلولها']];
+const openQ = new Set(), sumAt = {};             // the codes left open, and how far down each page was
+let withSol = true, mockShown = false;
+function sumPage(id, cls, kick, title, short, jumps, body) {
+  const i = SUMSEQ.findIndex(x => x[0] === id);
+  const nav = [...SUM.map(s => ['sum-' + s.id, s.title, s.ch, s.n]), ['sum-codes', 'أكواد الكتابة', 'codes', '{ }']].map(([h, t, ch, n]) => `<a class="ch-${ch}" href="#${h}" ${h === id ? 'aria-current="page"' : ''}><i dir="ltr">${n}</i>${t}</a>`).join('');
+  return `<div class="sum all ${cls}"><header class="ih"><div class="ihi"><div class="kicker"><a href="#sum">الملخص</a>${kick.map(x => `<span>${x}</span>`).join('')}</div><h1>${title}</h1><p class="short md">${short}</p><nav class="jump">${jumps.map(([p, t]) => `<a href="#${id}-${p}">${t}</a>`).join('')}</nav></div></header>
+  <div class="ib2"><nav class="snav" aria-label="صفحات الملخص">${nav}</nav><div class="ic">${body}${pnav(SUMSEQ[i - 1], SUMSEQ[i + 1] || ['mixed', PAGE.mixed])}</div></div></div>`;
+}
+function sumLesson(s) {
+  const id = 'sum-' + s.id, parts = [], chap = CHAPS.find(c => c[0] === s.ch), codes = D.sum.codes.find(g => g[0] === s.ch);
+  s.blocks.forEach(b => { if (b[0] === 'step') parts.push({t: b[1], b: []}); else parts[parts.length - 1].b.push(b); });
+  const more = [[s.to || D.ideas.find(i => i.ch === s.ch).id, 'الشرح خطوة خطوة'], ...(codes ? [['sum-codes-' + s.ch, `أكواد الكتابة (${codes[1].length})`]] : []), ...(chap ? [[chap[3], 'تدرّب على الدرس']] : [])];
+  return sumPage(id, 'ch-' + s.ch, ['الدرس ' + s.n, s.en], s.title, '<b>وش جا منه؟</b> ' + md(s.exam), parts.map((p, i) => [i + 1, p.t]),
+    parts.map((p, i) => `<section class="sec" id="${id}-${i + 1}"><h2>${p.t}</h2>${p.b.map(b => blockHTML(b)).join('')}</section>`).join('') + `<div class="act more">${more.map(([h, t]) => `<a class="btn" href="#${h}">${t}</a>`).join('')}</div>`);
+}
+function sumCodes() {
+  const free = mockShown || S.mock.hist.length, name = g => ({fill: 'أكمل السطر الناقص', mock: 'من الاختبار التجريبي'})[g] || CH[g];
+  const item = ([qid, t]) => {
+    const q = D.q[qid], src = q.src ? (q.src.startsWith('مبني') ? '' : 'من ') + q.src : '';
+    return `<details class="q cq" data-q="${qid}" ${openQ.has(qid) ? 'open' : ''}><summary><span class="md">${md(t)}</span><small>${[src && (/^(فاينل|ميد)/.test(q.src) ? `<b>${esc(src)}</b>` : esc(src)), q.marks && !src.includes(marksText(full(qid))) ? marksText(full(qid)) : ''].filter(Boolean).join(' · ')}</small>${IC.next}</summary><div class="qb"></div></details>`;
+  };
+  const where = id => { const s = SUM.find(x => x.id === id); return `<a href="#sum-${id}-2">${s.title}</a>`; };
+  return sumPage('sum-codes', '', [`${NCODES} سؤال`], 'أكواد الكتابة وحلولها', 'كل سؤال كتابة في الصفحة ومعه حله. اضغط السؤال ويفتح.', [[1, 'قبل ما تكتب'], [2, 'من السؤال للكود'], [3, 'الأسئلة وحلولها']],
+    `<section class="sec" id="sum-codes-1"><h2>قبل ما تكتب</h2>${blockHTML(['ol', D.sum.before])}</section>
+    <section class="sec" id="sum-codes-2"><h2>كلمة في السؤال تقول لك وش تكتب</h2><div class="scroll"><table class="t"><thead><tr><th>في السؤال</th><th>اكتب</th><th>شكله في</th></tr></thead><tbody>${D.sum.keys.map(([k, w, id]) => `<tr><td><span dir="ltr">${esc(k)}</span></td><td class="md">${md(w)}</td><td>${where(id)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="sec" id="sum-codes-3"><h2>الأسئلة وحلولها</h2><div class="chips"><button class="chip" data-m="1">السؤال وحله</button><button class="chip" data-m="0">السؤال بس</button><button class="chip" data-a="all"></button></div></section>
+    ${D.sum.codes.map(([g, items]) => `<section class="grp ch-${g}" id="sum-codes-${g}"><h3>${name(g)} <small>${items.length}</small></h3>${g === 'mock' && !free ? '<div class="paper">هذي أسئلة الاختبار التجريبي. اختبر أول، وبعدها تنفتح لك هنا.</div><div class="act"><a class="btn pri" href="#mock">روح للاختبار</a><button class="btn" data-a="mock">افتحها الحين</button></div>' : items.map(item).join('')}</section>`).join('')}`);
+}
+function bindCodes() {
+  const box = $('.ic', main), all = () => $$('.cq', box);
+  const draw = d => {
+    const q = D.q[d.dataset.q], b = $('.qb', d);
+    if (d.open) openQ.add(q.id); else openQ.delete(q.id);
+    if (d.open && !b.innerHTML) b.innerHTML = `${qBody(q)}<div class="sol">${withSol ? answerHTML(q) : '<div class="act"><button class="btn pri" data-a="sol">وريني الحل</button></div>'}</div><p class="ft md">ما فهمت فكرته؟ <a href="#${q.idea}">${md(IDEA[q.idea].title)}</a></p>`;
+    label();
+  };
+  const label = () => {
+    $$('[data-m]', box).forEach(b => { const on = (b.dataset.m === '1') === withSol; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('[data-a="all"]', box).textContent = all().every(d => d.open) ? 'اقفلها كلها' : 'افتحها كلها';
+  };
+  box.addEventListener('toggle', e => { if (e.target.classList.contains('cq')) draw(e.target); }, true);
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'sol') { const d = b.closest('.cq'); $('.sol', d).innerHTML = answerHTML(D.q[d.dataset.q]); }
+    else if (b.dataset.m) { withSol = b.dataset.m === '1'; all().forEach(d => { $('.qb', d).innerHTML = ''; draw(d); }); label(); }
+    else if (b.dataset.a === 'all') { const open = !all().every(d => d.open); all().forEach(d => { d.open = open; }); }
+    else if (b.dataset.a === 'mock') { mockShown = true; delete main.dataset.idea; viewSum(['codes', 'mock']); }
+  });
+  all().forEach(draw); label();
+}
+function sumIndex() {
+  return `<div class="sum"><header class="ih"><div class="ihi"><h1>الملخص</h1><p class="short">كل درس في صفحة وحدة: الأساس، وكيف ينكتب الكود، ووش تنتبه له.</p></div></header><div class="hwrap">
+  <div class="sumi">${SUM.map(s => `<a class="ch-${s.ch}" href="#sum-${s.id}"><i>${s.n}</i><span><b>${s.title} <small>${s.en}</small></b><span class="md">${md(s.exam)}</span></span>${IC.next}</a>`).join('')}
+  <a class="big" href="#sum-codes"><i dir="ltr">{ }</i><span><b>أكواد الكتابة وحلولها</b><span>${NCODES} سؤال كتابة من الاختبارات والشرائح، ومعها كيف تعرف وش تكتب من كلام السؤال.</span></span>${IC.next}</a></div>${pn('sum')}</div></div>`;
+}
+function viewSum([id = '', part] = [], back) {
+  const at = 'sum-' + id, s = SUM.find(x => x.id === id);
+  if (main.dataset.idea !== at) {
+    main.dataset.idea = at;
+    main.innerHTML = s ? sumLesson(s) : id === 'codes' ? sumCodes() : sumIndex();
+    if (id === 'codes') bindCodes();
+    const cur = $('.snav [aria-current]', main); if (cur) cur.scrollIntoView({block: 'nearest', inline: 'center'});
+  }
+  const to = part && document.getElementById(at + '-' + part);
+  if (to) to.scrollIntoView(); else window.scrollTo(0, back ? sumAt[at] || 0 : 0);
 }
 function viewTraps() {
   main.innerHTML = `<div class="wrap"><h1>ورقة الفخاخ</h1><p class="lead">كل فخ في سطر، ومعه مثال يكشفه. اقرأها ليلة الاختبار.</p><div class="tl">${D.traps.map(([id, t, ex]) => `<a href="#${id}"><div><div class="md">${md(t)}</div><div class="ex md">${md(ex)}</div></div><span class="tag md">${IDEA[id] ? md(IDEA[id].title) : ''}</span></a>`).join('')}</div>${pn('traps')}</div>`;
@@ -849,20 +935,25 @@ function results(last) {
 }
 
 /* ---------- router ---------- */
+let tapped = false;                             // a link was tapped, so this is not the back button
+document.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) tapped = true; }, true);
 function render() {
-  const r = route();
+  const r = route(), back = !tapped, from = main.dataset.idea || '';
+  tapped = false;
+  if (from.startsWith('sum-')) sumAt[from] = window.scrollY;
   clearInterval(tick);
-  if (!IDEA[r]) { delete main.dataset.idea; window.scrollTo(0, 0); }
+  if (!IDEA[r] && r !== 'sum') { delete main.dataset.idea; window.scrollTo(0, 0); }
   if (IDEA[r]) viewIdea(r, stepNo(hash()));
   else if (BANKS.includes(r) || r === 'mixed') viewBank(r);
   else if (r === 'practice') { D.banks.practice = ALLQ.filter(q => S.ans[q] && !S.ans[q].l); viewBank('practice'); }
   else if (r === 'mock') viewMock();
+  else if (r === 'sum') viewSum(hash().split('-').slice(1), back);
   else if (r === 'traps') viewTraps();
   else if (r === 'ref') viewRef();
   else if (r === 'words') viewWords();
   else if (r === 'mistakes') viewMistakes();
   else viewHome();
-  if (r !== 'home' && r !== 'mistakes' && r !== 'words' && r !== 'ref' && r !== 'practice') { S.last = hash(); save(); }
+  if (r !== 'home' && r !== 'mistakes' && r !== 'words' && r !== 'ref' && r !== 'practice' && r !== 'sum') { S.last = hash(); save(); }
   topbar();
 }
 window.addEventListener('hashchange', render);

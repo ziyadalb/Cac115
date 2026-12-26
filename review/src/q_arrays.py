@@ -126,7 +126,8 @@ int main() {
             break;
         }
     if (found)
-        cout << "Student " << target << " is at position " << index << ", GPA = " << gpa[index];
+        cout << "Student " << target << " is at position " << index
+             << ", GPA = " << gpa[index];
     else
         cout << "Student not found";
     return 0;

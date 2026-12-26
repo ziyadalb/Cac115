@@ -14,6 +14,7 @@ sys.path.insert(0, HERE)
 import qlib  # noqa: E402
 import q_strings, q_cond, q_loops, q_arrays, q_functions, q_mixed, q_oop  # noqa: E402,F401
 import lessons  # noqa: E402
+import summary  # noqa: E402
 from laps_data import LAPS  # noqa: E402
 from road_data import ROADS  # noqa: E402
 from hints import HINTS  # noqa: E402
@@ -467,6 +468,7 @@ def main():
         'ref': lessons.REFERENCE,
         'presets': lessons.STR_PRESETS,
         'solves': SOLVES,
+        'sum': summary.page_data(lessons.GLOSSARY, lessons.TRAPS, lessons.IDEAS),
         'labs': {**{lid: build_lab(lid, meta) for lid, meta in lessons.LABS.items()},
                  **{lid: laps.build(lid, meta) for lid, meta in LAPS.items()},
                  **{lid: roads.build(lid, meta) for lid, meta in ROADS.items()}},

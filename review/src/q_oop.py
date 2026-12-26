@@ -686,7 +686,8 @@ Student::Student(int i, string n, char g) {
   grade = g;
 }
 void Student::display() {
-  cout << "ID: " << id << ", Name: " << studentname << ", Grade: " << grade << endl;
+  cout << "ID: " << id << ", Name: " << studentname
+       << ", Grade: " << grade << endl;
 }
 int main() {
   Student s1;

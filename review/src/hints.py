@@ -217,6 +217,23 @@ int max(int u, int v) {
          {4: 'اقرا الرقمين', 6: 'في سطر لحاله، لأنها تطبع بنفسها', 7: 'اطبع الأكبر: النداء داخل `cout`',
           10: 'اطبع المجموع', 13: 'رجّع الأكبر بـ`return`'}),
 
+'fb20': ("""void mathOps(double n, double r[]);
+void print(double n);
+int main() {
+    ...
+    print(num);
+    return 0;
+}
+void print(double n) {
+    double r[2];
+    mathOps(n, r);
+    ...
+}
+void mathOps(double n, double r[]) {
+    ...
+}""",
+         {4: 'اسأل عن الرقم واقراه', 9: 'خانة للمربع وخانة للمكعب', 10: 'اسم المصفوفة بدون `[]`', 11: 'اطبع الخانتين',
+          14: '`pow` مرتين: أس 2، وأس 3'}),
 'fb18': ("""int raiseSalaries(float salary[], int size);
 int main() {
     float salary[5];

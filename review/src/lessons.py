@@ -83,6 +83,25 @@ GLOSSARY_EXAM = [
     ('sample run', 'مثال تشغيل: وش كتب المستخدم، ووش طلع له'),
 ]
 
+GLOSSARY_BASE = [
+    ('العمليات', None),
+    ('expression', 'عملية لها ناتج، مثل `a + b * 2`'),
+    ('operand', 'القيمة اللي تدخل في العملية. في `a + b` هم a و b'),
+    ('precedence', 'الأولوية: أي عملية تنحسب قبل'),
+    ('integer division', 'قسمة int على int، والكسر يروح'),
+    ('remainder', 'باقي القسمة، وعلامته `%`'),
+    ('type casting', 'تحويل القيمة لنوع ثاني: implicit لحاله، و explicit أنت تكتبه بـ`static_cast`'),
+    ('increment / decrement', '`++` تزيد 1، و `--` تنقص 1. pre قبل المتغير، و post بعده'),
+    ('compound assignment', 'اختصار، مثل `x += 3;`'),
+    ('الإدخال والطباعة', None),
+    ('insertion operator', '`<<` اللي مع `cout`'),
+    ('extraction operator', '`>>` اللي مع `cin`'),
+    ('escape sequence', 'رمز يبدأ بـ`\\`، مثل `\\n` لسطر جديد'),
+    ('manipulator', 'كلمة تغيّر شكل الطباعة، مثل `endl` و `fixed` و `setprecision`'),
+    ('prompt message', 'رسالة قبل `cin` تقول للمستخدم وش يكتب'),
+    ('whitespace', 'المسافة، والـtab، والسطر الجديد'),
+]
+
 GLOSSARY = [
     ('النصوص والدوال', None),
     ('string', 'نص: حروف ورا بعض بين علامتي تنصيص "..."'),
@@ -255,7 +274,7 @@ TAGS.update(TAGS_COND)
 TAGS.update(TAGS_LOOPS)
 TAGS.update(TAGS_ARRAYS)
 TAGS.update(TAGS_OOP)
-GLOSSARY = GLOSSARY_EXAM + GLOSSARY_COND + GLOSSARY_LOOPS + GLOSSARY_ARRAYS + GLOSSARY + GLOSSARY_OOP
+GLOSSARY = GLOSSARY_EXAM + GLOSSARY_BASE + GLOSSARY_COND + GLOSSARY_LOOPS + GLOSSARY_ARRAYS + GLOSSARY + GLOSSARY_OOP
 IDEAS = IDEAS[:1] + IDEAS_COND + IDEAS_LOOPS + IDEAS_ARRAYS + IDEAS[1:] + IDEAS_OOP          # IDEAS[0] is "before you start"
 _pre = [t for t in TRAPS if t[0] == 'pre']
 TRAPS = _pre + TRAPS_COND + TRAPS_LOOPS + TRAPS_ARRAYS + [t for t in TRAPS if t[0] != 'pre'] + TRAPS_OOP

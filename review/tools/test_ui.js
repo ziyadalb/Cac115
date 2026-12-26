@@ -4,6 +4,8 @@
 // It also taps through every lab: the running line must stay on the screen, no code line may be cut,
 // and the "next lap" button must land on the right step. In the road labs every value is tapped: the lines
 // that light up, the tests and the output must be the ones the program gave.
+// In the summary it opens every writing question and compares the solution with the data, tries "question only",
+// the locked mock questions, every jump link, and the back button.
 // usage: node tools/test_ui.js
 const { chromium } = require('playwright');
 const path = require('path');
@@ -23,7 +25,7 @@ const tooWide = () => {
     if (!ok) { out.push(e.tagName + '.' + (e.getAttribute('class') || '') + ' ' + Math.round(r.left) + '..' + Math.round(r.right)); if (out.length > 2) break; }
   }
   // a table whose last column can only be seen by dragging it
-  for (const e of document.querySelectorAll('.sec:not([hidden]) .scroll')) if (e.clientWidth && e.scrollWidth > e.clientWidth + 2) out.push('a cut table, ' + e.scrollWidth + ' in ' + e.clientWidth);
+  for (const e of document.querySelectorAll('.sec:not([hidden]) .scroll, .sum .scroll')) if (e.clientWidth && e.scrollWidth > e.clientWidth + 2) out.push('a cut table, ' + e.scrollWidth + ' in ' + e.clientWidth);
   return out;
 };
 
@@ -40,7 +42,7 @@ const tooWide = () => {
     const page = await ctx.newPage(); listen(page, name);
     await page.goto(URL + '#home');
     const data = await page.evaluate(() => JSON.parse(document.getElementById('data').textContent)); D = data;
-    const stops = [...PAGES];
+    const stops = [...PAGES, 'sum', ...data.sum.lessons.map(s => 'sum-' + s.id), 'sum-codes'];
     for (const i of data.ideas) {
       const n = i.blocks.filter(b => b[0] === 'step').length + (i.quick.length ? 1 : 0);
       for (let k = 1; k <= n; k++) stops.push(i.id + '-' + k);
@@ -48,9 +50,14 @@ const tooWide = () => {
     for (const s of stops.filter((_, k) => k % 2 === half)) {
       await page.evaluate(x => { location.hash = x; }, s);
       await page.waitForTimeout(35);
+      if (s.startsWith('sum-')) {               // everything that opens is open while it is measured
+        await page.evaluate(() => { const b = document.querySelector('[data-a="mock"]'); if (b) b.click(); });
+        await page.evaluate(() => document.querySelectorAll('.sum details').forEach(d => { d.open = true; }));
+        await page.waitForTimeout(60);
+      }
       const bad = await page.evaluate(tooWide);
       if (bad.length) wide.push(name + ' #' + s + ' ' + bad.join(' | '));
-      if (s.includes('-')) { const shown = await page.evaluate(() => document.querySelectorAll('.sec:not([hidden])').length); if (shown !== 1) errors.push(name + ' #' + s + ' shows ' + shown + ' steps'); }
+      if (s.includes('-') && !s.startsWith('sum')) { const shown = await page.evaluate(() => document.querySelectorAll('.sec:not([hidden])').length); if (shown !== 1) errors.push(name + ' #' + s + ' shows ' + shown + ' steps'); }
     }
     steps = stops.length;
     await ctx.close();
@@ -276,8 +283,82 @@ const tooWide = () => {
     return { at3, back, cont, all };
   };
 
-  const LABS = [[820, 1180], [1180, 820], [600, 1060]], ROADS = [[820, 1180], [1180, 820], [400, 860]];
-  const [a, laps, m, mv, rd, ...lw] = await Promise.all([answerAll(), loopLabs(), mock(), moving(), Promise.all(ROADS.map(([w, h]) => roads(w, h))), ...LABS.flatMap(([w, h]) => [labWalk(w, h, 0), labWalk(w, h, 1)]), ...SIZES.flatMap(s => [walk(s, 0), walk(s, 1)])]);
+  // the summary: every page reads clean, every link lands where it says, every solution is the one in the data
+  const summary = async (w, h) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await ctx.newPage(), name = 'summary ' + w; listen(page, name);
+    const say = x => errors.push(name + ': ' + x), go = async s => { await page.evaluate(x => { location.hash = x; }, s); if (s.startsWith('sum')) await page.waitForFunction(x => document.getElementById('main').dataset.idea === x, s === 'sum' ? 'sum-' : s.split('-').slice(0, 2).join('-')); await page.waitForTimeout(40); };
+    // what is read outside the codes must not show the marks the text is written with
+    const rawIn = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(e => { const c = e.cloneNode(true); c.querySelectorAll('code, pre, .vl, .outp, .sample, .anno, .fig').forEach(x => x.remove()); return [e.dataset.q || '', (c.textContent.match(/\[\[|\*\*|`|@@|undefined|NaN|\[object/) || [])[0]]; }).filter(x => x[1]), sel);
+    await page.goto(URL + '#s5-2'); await page.waitForTimeout(40);
+    const D = await page.evaluate(() => JSON.parse(document.getElementById('data').textContent)), codes = D.sum.codes, last = () => page.evaluate(() => JSON.parse(localStorage.getItem('csc115-review-v1')).last), was = await last();
+    await page.click('.top a[href="#sum"]'); await page.waitForTimeout(40);
+    const cards = await page.$$eval('.sumi a', e => e.map(x => x.getAttribute('href').slice(1)));
+    if (cards.join() !== [...D.sum.lessons.map(s => 'sum-' + s.id), 'sum-codes'].join()) say('the first page lists ' + cards);
+    let jumps = 0;
+    // a jump link: the heading must be under the bars that stay on top, and near them
+    const lands = async (from, href) => {
+      const y = await page.evaluate(h => { const e = document.getElementById(h), n = document.querySelector('.snav'), t = document.querySelector('.top').getBoundingClientRect().bottom, b = n.getBoundingClientRect(); return [e && e.querySelector('h2,h3').getBoundingClientRect().top, Math.max(t, b.width > innerWidth / 2 && b.bottom < innerHeight / 2 ? b.bottom : 0), document.documentElement.scrollHeight - innerHeight - scrollY]; }, href);
+      if (y[0] == null) say('#' + href + ' in #' + from + ' is not on the page');
+      else if (y[0] < y[1] - 1 || (y[0] > y[1] + 90 && y[2] > 2)) say('#' + href + ' lands at ' + Math.round(y[0]) + ', the bars end at ' + Math.round(y[1]));
+      jumps++;
+    };
+    for (const s of cards) {
+      await go(s);
+      const r = await page.evaluate(() => { document.querySelectorAll('.wd').forEach(d => { d.open = true; }); return { n: document.querySelectorAll('.sec').length, on: document.querySelector('.snav [aria-current]').getAttribute('href').slice(1), j: [...document.querySelectorAll('.jump a')].map(a => a.getAttribute('href').slice(1)) }; });
+      (await rawIn('#main')).forEach(x => say('#' + s + ' shows ' + x[1]));
+      if (r.n !== 3 || r.j.length !== 3 || r.on !== s) say('#' + s + ' has ' + r.n + ' parts, ' + r.j.length + ' links, and marks ' + r.on);
+      for (const j of r.j) { await page.evaluate(() => window.scrollTo(0, 0)); await page.click('.jump a[href="#' + j + '"]'); await page.waitForTimeout(30); await lands(s, j); }
+    }
+    for (const [g] of codes) { await go('sum'); await go('sum-codes-' + g); await lands('sum-codes', 'sum-codes-' + g); }
+    // the mock questions stay closed until the student asks
+    await go('sum-codes');
+    const count = g => page.$$eval('#sum-codes-' + g + ' .cq', e => e.length);
+    if (await count('mock')) say('the mock questions are open before the mock');
+    await page.click('[data-a="mock"]'); await page.waitForTimeout(40);
+    for (const [g, items] of codes) if (await count(g) !== items.length) say(g + ' shows ' + await count(g) + ' of ' + items.length);
+    // open them all: each one shows its question and the solution in the data
+    const text = s => s.replace(/\s+/g, ' ').trim();
+    const read = () => page.$$eval('.cq', e => e.map(d => ({ id: d.dataset.q, open: d.open, pre: [...d.querySelectorAll('.sol pre')].map(p => p.textContent) })));
+    await page.click('[data-a="all"]'); await page.waitForTimeout(150);
+    let seen = await read(), solved = 0;
+    for (const x of seen) {
+      const q = D.q[x.id];
+      if (!x.open) say(x.id + ' did not open');
+      else if (!x.pre.length || text(x.pre[0]) !== text(q.model)) say(x.id + ' shows another solution');
+      else solved++;
+    }
+    (await rawIn('.cq')).forEach(x => say(x[0] + ' shows ' + x[1]));
+    if (seen.length !== codes.reduce((n, g) => n + g[1].length, 0)) say('there are ' + seen.length + ' writing questions');
+    // question only: no solution until it is asked for, one at a time
+    await page.click('[data-m="0"]'); await page.waitForTimeout(80);
+    seen = await read(); if (seen.some(x => x.pre.length)) say('a solution shows in question only');
+    await page.click('.cq [data-a="sol"]'); seen = await read();
+    if (seen.filter(x => x.pre.length).length !== 1) say('one tap shows ' + seen.filter(x => x.pre.length).length + ' solutions');
+    await page.click('[data-m="1"]'); await page.waitForTimeout(80);
+    if ((await read()).some(x => !x.pre.length)) say('the solutions do not come back');
+    await page.click('[data-a="all"]'); await page.waitForTimeout(80);
+    if ((await read()).some(x => x.open)) say('they do not close');
+    // leave for the lesson from an open question, then come back to the same place
+    await page.click('.cq[data-q="a5_x"] summary'); await page.waitForTimeout(40);
+    await page.evaluate(() => document.querySelector('.cq[data-q="a5_x"] .ft').scrollIntoView({ block: 'center' }));
+    const y0 = await page.evaluate(() => scrollY);
+    await page.click('.cq[data-q="a5_x"] .ft a'); await page.waitForTimeout(60); await page.goBack(); await page.waitForTimeout(80);
+    const y1 = await page.evaluate(() => [scrollY, document.querySelector('.cq[data-q="a5_x"]').open]);
+    if (Math.abs(y1[0] - y0) > 4 || !y1[1]) say('back from the lesson lands at ' + y1 + ' instead of ' + y0);
+    // reading the summary must not move "continue"
+    await go('home'); await go('sum-lp'); await go('sum-codes');
+    if (await last() !== 'a5' && await last() !== was) say('"continue" moved to ' + await last());
+    // after a mock exam its questions are open here
+    await page.evaluate(() => { const k = 'csc115-review-v1', s = JSON.parse(localStorage.getItem(k)); s.mock.hist = [{ t: 1, score: 20, total: 40 }]; localStorage.setItem(k, JSON.stringify(s)); });
+    await page.goto(URL + '#home'); await page.reload(); await go('sum-codes');
+    if (!(await count('mock'))) say('the mock questions stay closed after the mock');
+    await ctx.close();
+    return { jumps, solved };
+  };
+
+  const LABS = [[820, 1180], [1180, 820], [600, 1060]], ROADS = [[820, 1180], [1180, 820], [400, 860]], SUMS = [[820, 1180], [1180, 820], [400, 860]];
+  const [a, laps, m, mv, rd, su, ...lw] = await Promise.all([answerAll(), loopLabs(), mock(), moving(), Promise.all(ROADS.map(([w, h]) => roads(w, h))), Promise.all(SUMS.map(([w, h]) => summary(w, h))), ...LABS.flatMap(([w, h]) => [labWalk(w, h, 0), labWalk(w, h, 1)]), ...SIZES.flatMap(s => [walk(s, 0), walk(s, 1)])]);
   const walked = lw.slice(0, LABS.length * 2);
   await browser.close();
   console.log('screens checked at each of', SIZES.length, 'sizes:', steps);
@@ -285,6 +366,7 @@ const tooWide = () => {
   console.log('ideas ticked on the home page:', a.ticks, 'of', D.ideas.length - 1, '| labs that reach the end:', a.endNotes, '| wrong answer logged:', a.tagged, '| loop labs walked:', laps);
   console.log('labs walked in the lessons:', walked[0].labs + walked[1].labs, 'at', LABS.length, 'sizes,', walked.reduce((x, y) => x + y.taps, 0), 'taps | hints opened:', a.hints);
   console.log('road labs:', rd[0].labs, 'at', ROADS.length, 'sizes,', rd.reduce((x, y) => x + y.taps, 0), 'taps');
+  console.log('summary: solutions compared', su.map(x => x.solved).join(' '), '| jump links followed', su.map(x => x.jumps).join(' '), 'at', SUMS.length, 'sizes');
   console.log('mock score before self-marking:', m.before, '| after, with', m.missed, 'marks left out:', m.after);
   console.log('moving:', JSON.stringify(mv));
   console.log('too wide:', wide.length ? wide.slice(0, 20) : 'none');

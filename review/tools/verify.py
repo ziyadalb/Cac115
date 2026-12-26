@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 import qlib  # noqa: E402
 import q_strings, q_cond, q_loops, q_arrays, q_functions, q_mixed, q_oop  # noqa: E402,F401
 import lessons  # noqa: E402
+import summary  # noqa: E402
 from laps_data import LAPS  # noqa: E402
 from hints import HINTS  # noqa: E402
 from solves import SOLVES  # noqa: E402
@@ -248,9 +249,10 @@ def check_q(q):
                 return 'bad chips in row %r' % r['label']
         return None
     if t == 'run':
-        out = run_src(q['model'], chk.get('stdin', ''))
-        if norm(out) != norm(chk['out']):
-            return 'model output %r != %r' % (out, chk['out'])
+        for form in [q['model']] + [v for v in q.get('variants') or [] if 'int main' in v]:
+            out = run_src(form, chk.get('stdin', ''))
+            if norm(out) != norm(chk['out']):
+                return 'answer %r... prints %r != %r' % (form[:40], out, chk['out'])
         return None
     if t == 'fill':
         forms = [q['model']] + q.get('variants', [])
@@ -346,6 +348,82 @@ def check_solve(item):
     return out
 
 
+def table_checks(b):
+    """The rows of a summary table as programs: (source, what is typed, what must come out or None, the row)."""
+    kind, out = b[0], []
+    if kind == 'table':                     # a trace: the program prints the same rows
+        flat = lambda c: '1' if c.startswith('صح') else '0' if c.startswith('خطأ') else '' if re.search('[؀-ۿ]', c) else c  # noqa: E731
+        return [(program(b[3], body=True), '', '\n'.join('|'.join(flat(c) for c in r) for r in b[2]), 'the trace table')]
+    if kind == 'calc':                      # every line of a worked-out expression has the same value
+        return [(program('cout << (%s);' % e, body=True), '', b[1][-1][0], e) for e, _ in b[1]]
+    if kind == 'want':
+        for row in b[2]:
+            if len(b) > 4:                  # function headers and class members: they only have to compile
+                out += [(program(b[4].replace('@@', c)), '', None, c) for c in row[1:]]
+            else:
+                lines = [c if c.endswith(';') or c.startswith('if') else '(void)(%s);' % c for c in row[1:]]
+                out.append((program(b[3] + '\n{\n' + '\n'.join(lines) + '\n}', body=True), '', None, row[1]))
+        return out
+    v, before = b[1], ''
+    for r in v['rows']:
+        shown, code = r[0] if isinstance(r[0], tuple) else (r[0], r[0])
+        before = before + code + '\n' if v.get('seq') else code + '\n'
+        if v.get('show'):
+            body = before + ' cout << "|" << '.join(['cout << ' + v['show'][0] + ';'] + [n + ';' for n in v['show'][1:]])
+        elif v.get('put'):
+            body = before + 'cout << %s;' % v['put']
+        elif v.get('wrap'):
+            body = v['wrap'].replace('@@', code)
+        else:
+            body = code if code.endswith(';') else 'cout << (%s);' % code
+        want = r[1] if isinstance(r[1], str) else '|'.join(r[1])
+        out.append((program(v.get('setup', '') + '\n' + body, body=True), r[3] + '\n' if len(r) > 3 else '', want, shown))
+    return out
+
+
+def check_summary():
+    """The summary page: every row and every code on it is run, and no writing question of the site is missing."""
+    out, rows = [], 0
+    words, chapters = {w for w, m in lessons.GLOSSARY if m}, {i['ch'] for i in lessons.IDEAS}
+    for s in summary.SUMMARY:
+        if [b[1] for b in s['blocks'] if b[0] == 'step'] != ['الأساس', 'كيف ينكتب', 'انتبه']:
+            out.append('%s: the three parts are not in order' % s['id'])
+        for b in [x for b in s['blocks'] for x in (b[1:] if b[0] == 'side' else [b])]:
+            if b[0] == 'words':
+                out += ['%s: %r is not in the glossary' % (s['id'], w) for w in b[1] if w not in words]
+            if b[0] == 'traps' and b[1] not in chapters:
+                out.append('%s: no traps for %r' % (s['id'], b[1]))
+            if b[0] == 'vals':
+                cells = {1 + (1 if isinstance(r[1], str) else len(r[1])) + (r[2] is not None) + (len(r) > 3) for r in b[1]['rows']}
+                if cells != {len(b[1]['head'])}:
+                    out.append('%s: a table has %s cells under %d titles' % (s['id'], cells, len(b[1]['head'])))
+            if b[0] not in ('vals', 'calc', 'want') and not (b[0] == 'table' and len(b) > 3):
+                continue
+            for src, typed, want, name in table_checks(b):
+                rows += 1
+                if want is None:
+                    ok, _, err = compile_src(src, syntax_only=True)
+                    if not ok:
+                        out.append('%s: %r does not compile: %s' % (s['id'], name, err[:300]))
+                    continue
+                try:
+                    got = norm(run_src(src, typed))
+                except Exception as e:  # noqa: BLE001
+                    out.append('%s: %s' % (s['id'], str(e)[:400])); continue
+                pairs = list(zip(got.split('|'), want.split('|'))) if '؟' in want else [(got, norm(want))]
+                if any(g != w and w != '؟' for g, w in pairs):
+                    out.append('%s: %r gives %r, the page says %r' % (s['id'], name, got, want))
+    ids = [q for _, items in summary.CODES for q, _ in items]
+    should = [q['id'] for q in qlib.QUESTIONS.values() if q['kind'] in ('write', 'fill')]
+    if sorted(ids) != sorted(should):
+        out.append('writing questions: missing %s, extra or twice %s' % (sorted(set(should) - set(ids)), sorted(set(q for q in ids if ids.count(q) > 1 or q not in should))))
+    if {q for q in should if q in qlib.BANKS['mock']} != {q for g, items in summary.CODES if g == 'mock' for q, _ in items}:
+        out.append('the mock exam questions are not in their own group')
+    lessons_here = {s['id'] for s in summary.SUMMARY}
+    out += ['%r points to no lesson' % k for k, _, where in summary.KEYS if where not in lessons_here]
+    return out, rows, len(ids)
+
+
 def main():
     qs = [qlib.QUESTIONS[i] for i in qlib.ORDER]
     # every question is reachable from an idea or a bank, and every reference exists
@@ -385,12 +463,15 @@ def main():
                 code, out_want = b[1], b[3]
             elif b[0] == 'anno':
                 code, out_want = b[1], b[4]
-                stdin = b[5] if len(b) > 5 else ''
+                stdin = (b[5] if len(b) > 5 else '') or ''
+                if '[[' in (out_want or ''):                 # a sample run: what is typed is marked in it
+                    stdin, out_want = summary.marked(out_want)
                 if max(b[2]) > len(code.split('\n')):
                     bad(idea, 'note on a line that does not exist: %r' % code[:40])
             if code and out_want is not None:
                 try:
-                    out = run_src(program(code) if 'int main' in code else program(code, body=True), stdin)
+                    whole = b[6].replace('@@', code) if len(b) > 6 else code          # the class the code needs, not shown
+                    out = run_src(program(whole) if 'int main' in whole else program(whole, body=True), stdin)
                 except Exception as e:  # noqa: BLE001
                     bad(idea, str(e)[:300]); continue
                 shown += 1
@@ -424,7 +505,13 @@ def main():
 
     with cf.ThreadPoolExecutor(max_workers=(os.cpu_count() or 4) + 2) as ex:
         shown = sum(ex.map(facts, lessons.IDEAS))
+        in_summary = sum(ex.map(facts, summary.SUMMARY))
     print('lesson facts checked by the compiler:', shown)
+    wrong, rows, codes = check_summary()
+    print('summary page: %d codes and lines, %d table rows, %d writing questions' % (in_summary, rows, codes))
+    for m in wrong:
+        print('FAIL     summary ' + m)
+    lesson_fail.extend(wrong)
     with cf.ThreadPoolExecutor(max_workers=4) as ex:
         extra = check_hints(qs) + [m for r in ex.map(check_solve, SOLVES.items()) for m in r]
     for m in extra:

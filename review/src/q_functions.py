@@ -434,4 +434,59 @@ write('fb19', 'f4', 3, 'اكتب دالة `getGrade` ترجّع حرف التق�
       marks=[1, 2, 1, 1, 1], src='مبني على مثال getGrade في الشرائح (ج2 ش7 لين 9)',
       explain='قسّمها اثنين: الدالة تحوّل رقم لحرف بس، ما تطبع ولا تقرا. و main تقرا وتطبع وتكرر. وليش القراءة مرتين؟ عشان أول درجة تنفحص قبل ما تدخل اللوب، فلو كتب `-999` من البداية ما ينحسب شي.')
 
-bank('fbank', ['m10', 'm15', 'f10_q1', 'fb1', 'm19', 'fb2', 'm20', 'fb7', 'fb17', 'fb3', 'fb4', 'fb8', 'fb10', 'fb11', 'fb12', 'fb13', 'fb5', 'fb6', 'fb9', 'fb14', 'fb18', 'fb19'])
+MATHOPS_X = """#include <iostream>
+#include <cmath>
+using namespace std;
+void mathOps(double n, double r[]);
+void print(double n);
+int main() {
+    double num;
+    cout << "Enter a number: ";
+    cin >> num;
+    print(num);
+    return 0;
+}
+void print(double n) {
+    double r[2];
+    mathOps(n, r);
+    cout << "Square = " << r[0] << endl;
+    cout << "Cube = " << r[1] << endl;
+}
+void mathOps(double n, double r[]) {
+    r[0] = pow(n, 2);
+    r[1] = pow(n, 3);
+}"""
+MATHOPS_V = """#include <iostream>
+#include <cmath>
+using namespace std;
+double mathOps(double n, int p);
+void print(double n);
+int main() {
+    double num;
+    cout << "Enter a number: ";
+    cin >> num;
+    print(num);
+    return 0;
+}
+void print(double n) {
+    cout << "Square = " << mathOps(n, 2) << endl;
+    cout << "Cube = " << mathOps(n, 3) << endl;
+}
+double mathOps(double n, int p) {
+    return pow(n, p);
+}"""
+write('fb20', 'f8', 2, 'اكتب دالتين: `mathOps` تحسب مربع الرقم ومكعبه، و `print` تناديها وتطبع الاثنين. و main تقرا الرقم وترسله لـ`print`.',
+      'Write a function called print: calls mathOps, print the square and cube. Write another function called mathOps: finds the square and cube of a number passed in the parameters (hint: use math functions). In the main method: ask user to input a number, pass this number to the print function.',
+      'Enter a number: 5\nSquare = 25\nCube = 125',
+      MATHOPS_X,
+      ['prototype للدالتين قبل main، ومعهم `#include <cmath>`',
+       '`print(num);` في سطر لحالها، لأنها `void`',
+       'المصفوفة تنرسل باسمها، بدون `[]`',
+       '`mathOps` تعبّي الخانتين، و `print` تطبعهم'],
+      ['array_ref', 'void_use', 'proto'],
+      {'t': 'run', 'stdin': '5\n', 'out': 'Enter a number: Square = 25\nCube = 125'},
+      src='التمرين اللي أرسلته', variants=[MATHOPS_V],
+      explain='الدالة ترجّع قيمة وحدة بس، وهنا نبي ثنتين. فـ`print` ترسل مصفوفة فيها خانتين، و `mathOps` تعبّيها. والتعبئة توصل، لأن المصفوفة تنرسل بعنوانها.',
+      note='الطريقة الثانية أقصر: `p` هي الأس. تناديها مرة بـ2 تعطيك المربع، ومرة بـ3 تعطيك المكعب.')
+
+bank('fbank', ['m10', 'm15', 'f10_q1', 'fb1', 'm19', 'fb2', 'm20', 'fb7', 'fb17', 'fb3', 'fb4', 'fb8', 'fb10', 'fb11', 'fb12', 'fb13', 'fb5', 'fb6', 'fb9', 'fb14', 'fb20', 'fb18', 'fb19'])
